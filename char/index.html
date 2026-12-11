@@ -143,11 +143,34 @@
   .bkrow { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
   .bkrow .big { margin-top: 0; padding: 9px 4px; font-size: 14px; }
   .empty { text-align: center; padding: 26px 8px 8px; color: var(--mut); line-height: 1.5; }
+  /* Playtest v0.5 */
+  .ptb { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 9px; border: 1px solid var(--acc); color: var(--acc); font-size: 11px; font-weight: 800; vertical-align: middle; }
+  .dsc { margin-top: 4px; font-size: 13px; line-height: 1.4; color: var(--txt); opacity: .85; font-style: italic; }
+  .pgc { padding: 9px 10px; margin-bottom: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+  .pgc .gh { display: flex; align-items: baseline; gap: 8px; }
+  .pgc .nm { font-size: 17px; font-weight: 800; color: var(--acc); }
+  .pgc .pst { flex: 1; font-size: 12px; color: var(--mut); font-weight: 700; }
+  .pgc .ln { margin-top: 3px; font-size: 12px; color: var(--mut); line-height: 1.4; }
+  .pgc .btn { flex: none; }
+  .tk { padding: 6px 9px; margin-bottom: 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); font-size: 13px; line-height: 1.4; }
+  .tk b { color: var(--acc2); }
+  .tk input, .tk textarea { width: 100%; box-sizing: border-box; margin-top: 4px; padding: 5px 7px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--txt); font-size: 13px; }
+  .tk textarea { min-height: 52px; resize: vertical; font-family: inherit; }
+  .swr { display: grid; grid-template-columns: 74px repeat(5, 1fr); gap: 4px; align-items: center; text-align: center; margin-top: 4px; }
+  .swr .hd { font-size: 10px; color: var(--mut2); font-weight: 700; line-height: 1.2; }
+  .swr .ty { text-align: left; font-size: 13px; font-weight: 700; }
+  .swr .v { padding: 5px 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); font-size: 14px; font-weight: 800; color: var(--txt); }
+  .fxr { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 6px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; text-align: center; }
+  .fxr div { padding: 4px 3px; border-left: 1px solid var(--line); font-size: 12px; line-height: 1.3; min-width: 0; overflow-wrap: anywhere; }
+  .fxr div:first-child { border-left: 0; }
+  .fxr small { display: block; font-size: 10px; color: var(--mut2); font-weight: 700; }
+  .fxr input { width: 100%; box-sizing: border-box; padding: 3px 4px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); color: var(--txt); font-size: 12px; }
 </style>
 </head>
 <body>
 <div class="top">
   <select id="who" aria-label="Charakter"></select>
+  <button class="ibtn" id="pg" title="Vorgefertigten Charakter wählen (Playtest)" aria-label="Vorgefertigte Charaktere"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="3.2"/><path d="M3 20c0-3.6 2.7-6 6-6s6 2.4 6 6"/><path d="M16 4.5l1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.3-2.3 1.3.4-2.6-1.9-1.8 2.6-.4z"/></svg></button>
   <button class="ibtn" id="new" title="Neuen Charakter anlegen">+</button>
   <button class="ibtn" id="edit" title="Stammdaten bearbeiten" aria-label="Bearbeiten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
 </div>
@@ -156,7 +179,7 @@
 <div id="main"></div>
 
 <script type="module">
-import * as FA from "../fa-core.js";
+import * as FA from "../fa-core.js?v=pt1";
 const { ATTRS, ROMAN } = FA;
 const $ = (id) => document.getElementById(id);
 const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -168,7 +191,7 @@ if (window.FA_LOOKS) FA_LOOKS.follow(() => { try { return JSON.parse(lsGet("fa-d
 
 let S = FA.readStore(), raw = lsGet(FA.STORE);
 let tab = ["bogen", "fert", "gear", "notiz", "verlauf"].includes(lsGet("fa-char-tab")) ? lsGet("fa-char-tab") : "bogen";
-let edit = false, pending = null, delArm = false, clrArm = false, importOpen = false, note = "";
+let edit = false, pending = null, delArm = false, clrArm = false, importOpen = false, note = "", pgOpen = false;
 const bk = { msg: "", text: "", pending: null, file: null }; // Sicherung: Meldung, Textfeld, gelesene Charaktere zum Bestätigen
 // Beim Bearbeiten merken wir uns die Attribute von vorher. Beim Beenden geht eine Meldung an die SL, falls sich etwas geändert hat.
 // "fresh" = der Charakter wurde gerade erst angelegt, dann ist das die normale Erstellung und es gibt keine Meldung.
@@ -206,10 +229,37 @@ function paintTop() {
   S.chars.forEach((c) => { const o = h("option", "", (c.dead ? "† " : "") + (c.n || "Unbenannt")); o.value = c.id; sel.appendChild(o); });
   if (!S.chars.length) { const o = h("option", "", "Kein Charakter"); o.value = ""; sel.appendChild(o); }
   sel.value = S.ci; sel.disabled = !S.chars.length;
-  $("new").disabled = S.chars.length >= FA.MAX.chars; $("edit").disabled = !cur(); $("edit").classList.toggle("on", edit && !!cur());
+  $("new").disabled = S.chars.length >= FA.MAX.chars; $("edit").disabled = !cur() || pgOpen; $("edit").classList.toggle("on", edit && !!cur() && !pgOpen);
+  $("pg").disabled = S.chars.length >= FA.MAX.chars && !pgOpen; $("pg").classList.toggle("on", pgOpen);
 }
-$("who").addEventListener("change", () => { const id = $("who").value; pending = null; delArm = false; clrArm = false; flushEdit(); mut((s) => { s.ci = id; }); if (edit) startEdit(false); });
-$("new").addEventListener("click", () => { flushEdit(); mut((s) => { const c = FA.newChar("Neuer Charakter"); s.chars.push(c); s.ci = c.id; }); edit = true; startEdit(true); tab = "bogen"; render(); });
+$("pg").addEventListener("click", () => { flushEdit(); edit = false; pgOpen = !pgOpen; render(); });
+// Vorgefertigten Charakter übernehmen: neuer Charakter mit eigener Kennung, wird gleich ausgewählt
+function takePregen(i) {
+  const c = FA.pregenChar(i); if (!c) return;
+  mut((s) => { if (s.chars.length >= FA.MAX.chars) return; s.chars.push(c); s.ci = c.id; FA.selfEvent(s, c.id, "Vorgefertigten Charakter gewählt: " + c.n); });
+  pgOpen = false; tab = "bogen"; note = `${c.n} ist bereit. Waffe, Rüstung und Techniken sind eingetragen, die Würfel-Extension nutzt sie automatisch.`; render();
+}
+function viewPregens(box) {
+  box.appendChild(h("h2", "", "Vorgefertigte Charaktere (Playtest v0.5)"));
+  box.appendChild(h("p", "hint", "Wähle einen Charakter. Er wird als neuer Charakter angelegt, Deine anderen Charaktere bleiben erhalten."));
+  FA.PREGENS.forEach((p, i) => {
+    const card = h("div", "pgc"), hd = h("div", "gh");
+    hd.appendChild(h("span", "nm", p.n)); hd.appendChild(h("span", "pst", p.sty));
+    const b = h("button", "btn go", "Wählen"); b.type = "button"; b.disabled = S.chars.length >= FA.MAX.chars; b.addEventListener("click", () => takePregen(i)); hd.appendChild(b);
+    card.appendChild(hd);
+    card.appendChild(h("div", "dsc", p.dsc));
+    card.appendChild(h("div", "ln", FA.ATTR_SHORT.slice(0, 6).map((n, k) => `${n.toUpperCase()} ${p.a[k]}`).join(" · ")));
+    const kf = FA.KAMPF_PT.map((n, k) => (p.k[k] ? `${n} ${ROMAN[p.k[k]]}` : "")).filter(Boolean).join(", ");
+    card.appendChild(h("div", "ln", [kf, p.m.map((m) => `${m.n} ${ROMAN[m.v]}`).join(", ")].filter(Boolean).join(" · ")));
+    card.appendChild(h("div", "ln", [(() => { const eq = p.w.filter((w) => w.eq).map((w) => w.n); return eq.length === 2 && eq[0] === eq[1] ? "2 " + eq[0] + "e" : eq.join(" und "); })(), `${p.ar.n} (Rüstung ${p.ar.r[0]})`, p.sh ? p.sh.n : ""].filter(Boolean).join(" · ")));
+    card.appendChild(h("div", "ln", "Techniken: " + p.tk.map((t) => t.n).join(", ")));
+    box.appendChild(card);
+  });
+  if (S.chars.length >= FA.MAX.chars) box.appendChild(h("p", "hint", `Es sind schon ${FA.MAX.chars} Charaktere angelegt. Lösche zuerst einen.`));
+  const back = h("button", "big alt", "Zurück"); back.type = "button"; back.addEventListener("click", () => { pgOpen = false; render(); }); box.appendChild(back);
+}
+$("who").addEventListener("change", () => { const id = $("who").value; pending = null; pgOpen = false; delArm = false; clrArm = false; flushEdit(); mut((s) => { s.ci = id; }); if (edit) startEdit(false); });
+$("new").addEventListener("click", () => { flushEdit(); pgOpen = false; mut((s) => { const c = FA.newChar("Neuer Charakter"); s.chars.push(c); s.ci = c.id; }); edit = true; startEdit(true); tab = "bogen"; render(); });
 $("edit").addEventListener("click", () => { edit = !edit; if (edit) startEdit(false); else flushEdit(); render(); });
 
 function paintTabs() {
@@ -291,12 +341,19 @@ function viewBogen(box, c) {
     f2.appendChild(field("Facette", textIn(c.fac, 30, (v) => setC((x) => { x.fac = v; }))));
     f2.appendChild(field("Prägung", textIn(c.pra, 40, (v) => setC((x) => { x.pra = v; }))));
     f2.appendChild(field("Stufe", selectIn(Array.from({ length: 20 }, (_, i) => [i + 1, String(i + 1)]), c.tr.lvl, (v) => change({ kind: "lvl", set: +v }))));
+    f2.appendChild(field("Regelstand", selectIn([[0, "v0.4"], [1, "Playtest v0.5"]], c.pt ? 1 : 0, (v) => setC((x) => { x.pt = v === "1"; }))));
+    if (c.pt) f2.appendChild(field("Wundfelder", selectIn(nums(1, 7), c.wm, (v) => setC((x) => { x.wm = +v; x.tr.wounds = Math.min(x.tr.wounds, +v); }))));
     idc.appendChild(f2);
+    if (c.pt) { const f3 = h("div", "f2"); f3.appendChild(field("Kampfstil", textIn(c.sty, 30, (v) => setC((x) => { x.sty = v; })))); idc.appendChild(f3);
+      idc.appendChild(field("Kurzbeschreibung", textIn(c.dsc, 120, (v) => setC((x) => { x.dsc = v; })))); }
   } else {
-    idc.appendChild(h("div", "who", c.n || "Unbenannt"));
-    idc.appendChild(h("div", "sub", ["Stufe " + c.tr.lvl, FA.ART[c.t], FA.NATUREN[c.nat], c.fac, c.pra].filter(Boolean).join(" · ")));
+    const who = h("div", "who", c.n || "Unbenannt"); if (c.pt) who.appendChild(h("span", "ptb", "Playtest v0.5"));
+    idc.appendChild(who);
+    idc.appendChild(h("div", "sub", c.pt ? [c.sty, c.pra].filter(Boolean).join(" · ") : ["Stufe " + c.tr.lvl, FA.ART[c.t], FA.NATUREN[c.nat], c.fac, c.pra].filter(Boolean).join(" · ")));
+    if (c.pt && c.dsc) idc.appendChild(h("div", "dsc", c.dsc));
   }
   box.appendChild(idc);
+  if (c.pt) { viewBogenPT(box, c); return; }
 
   box.appendChild(h("h2", "", "Attribute"));
   const g = h("div", "grid");
@@ -327,6 +384,37 @@ function viewBogen(box, c) {
   T.forEach((t) => box.appendChild(trackRow(c, t)));
 }
 
+// Playtest v0.5: sechs Attribute ohne Wundfolgen, Erschöpfung und Wunden mit gleichen Stufen, Kampftechniken
+function viewBogenPT(box, c) {
+  box.appendChild(h("h2", "", "Attribute"));
+  const g = h("div", "grid"); g.style.gridTemplateColumns = "repeat(3, 1fr)";
+  ATTRS.slice(0, 6).forEach((n, i) => {
+    const d = h("div", "at"); d.appendChild(h("small", "", n));
+    if (edit) d.appendChild(selectIn([1, 2, 3, 4, 5, 6, 7].map((v) => [v, String(v)]), c.a[i], (v) => setC((x) => { x.a[i] = +v; })));
+    else d.appendChild(h("b", "", String(c.a[i])));
+    g.appendChild(d);
+  });
+  box.appendChild(g);
+
+  box.appendChild(h("h2", "", "Zustand"));
+  [{ k: "exh", n: "Erschöpfung", col: "#d4893c", max: 6, lv: true }, { k: "wounds", n: "Wunden", col: "#d9524a", max: c.wm, lv: true }].forEach((t) => box.appendChild(trackRow(c, t)));
+  box.appendChild(h("p", "hint", "Ab Feld 3 je -1W6, ab Feld 5 je -2W6 auf Proben, für Erschöpfung und Wunden getrennt. Die Würfel-Extension zieht das automatisch ab. Alle Wundfelder voll: aus dem Kampf."));
+
+  box.appendChild(h("h2", "", "Kampftechniken (je 1 Öffnung)"));
+  if (!c.tk.length && !edit) box.appendChild(h("div", "none", "keine"));
+  c.tk.forEach((t, i) => {
+    const d = h("div", "tk");
+    if (edit) {
+      const ni = h("input"); ni.type = "text"; ni.maxLength = 30; ni.value = t.n; ni.placeholder = "Name"; ni.addEventListener("change", () => setC((x) => { x.tk[i].n = ni.value; }));
+      const bi = h("textarea"); bi.maxLength = 160; bi.value = t.b; bi.placeholder = "Auslöser: Wirkung"; bi.addEventListener("change", () => setC((x) => { x.tk[i].b = bi.value; }));
+      const del = h("button", "btn", "Entfernen"); del.type = "button"; del.style.marginTop = "4px"; del.addEventListener("click", () => setC((x) => { x.tk.splice(i, 1); }));
+      d.appendChild(ni); d.appendChild(bi); d.appendChild(del);
+    } else { d.appendChild(h("b", "", t.n || "(ohne Name)")); d.appendChild(document.createTextNode(t.b ? ": " + t.b : "")); }
+    box.appendChild(d);
+  });
+  if (edit && c.tk.length < FA.MAX.tk) { const a = h("button", "add", "+ Technik"); a.type = "button"; a.addEventListener("click", () => setC((x) => { x.tk.push({ n: "", b: "" }); })); box.appendChild(a); }
+}
+
 
 // ---------- Ausrüstung ----------
 const AT_FULL = FA.AT_SHORT;
@@ -353,6 +441,18 @@ function viewGear(box, c) {
   // Schwellen
   const R = FA.resist(c), SW = FA.schwellen(c);
   box.appendChild(h("h2", "", "Schadensschwellen"));
+  if (c.pt) { // Playtest v0.5: Vielfache der Rüstung, als Spannen zum direkten Ablesen
+    const sc = h("div", "card"), sw = h("div", "swr");
+    sw.appendChild(h("span"));
+    ["ab", "1 Erschö.", "1 Wunde", "2 Wunden", "3 Wunden"].forEach((n) => sw.appendChild(h("span", "hd", n)));
+    FA.DMG.forEach((n, i) => {
+      const s4 = SW[i]; sw.appendChild(h("span", "ty", `${n} ${R[i]}`));
+      [`1-${s4[0]}`, `${s4[0] + 1}-${s4[1]}`, `${s4[1] + 1}-${s4[2]}`, `${s4[2] + 1}-${s4[3]}`, `${s4[3] + 1}+`].forEach((t) => sw.appendChild(h("span", "v", t)));
+    });
+    sc.appendChild(sw);
+    sc.appendChild(h("div", "hint", "Angriffswert gegen Euch ablesen: In welcher Spanne liegt er? Die Schwellen sind die Rüstung mal 1, 2, 3 und 4. Ein gehaltener Schild schützt zusätzlich gegen Geschosse."));
+    box.appendChild(sc);
+  } else {
   const sc = h("div", "card"), sw = h("div", "sw");
   sw.appendChild(h("span")); ["1", "2", "3", "4"].forEach((n) => sw.appendChild(h("span", "hd", "Schw. " + n)));
   FA.DMG.forEach((n, i) => { sw.appendChild(h("span", "ty", n)); SW[i].forEach((v, j) => sw.appendChild(h("span", "v" + (j === 0 ? " r" : ""), String(v)))); });
@@ -362,6 +462,7 @@ function viewGear(box, c) {
     sc.appendChild(field("Resistenzbonus (gegen alle drei Arten). Weltliche haben automatisch +1", selectIn(nums(0, 6, (v) => "+" + v), c.rb, (v) => setC((x) => { x.rb = +v; }))));
   } else if (c.rb) sc.appendChild(h("div", "hint", `Resistenzbonus: +${c.rb}`));
   box.appendChild(sc);
+  }
 
   // Waffen
   const used = FA.handsUsed(c);
@@ -384,10 +485,16 @@ function viewGear(box, c) {
       card.appendChild(h("span", "ml", "Attribute für den Angriff"));
       card.appendChild(toggles(AT_FULL, w.at, (k) => setC((x) => { const a = x.w[i].at; x.w[i].at = a.includes(k) ? a.filter((v) => v !== k) : [...a, k]; })));
       card.appendChild(field("Eigenschaften", textIn(w.e, 80, (v) => setC((x) => { x.w[i].e = v; }))));
+      if (c.pt) { card.appendChild(h("span", "ml", "Waffeneffekte")); const fr = h("div", "fxr");
+        FA.FX_STUFEN.forEach((n, k) => { const d = h("div"); d.appendChild(h("small", "", n)); const ii = h("input"); ii.type = "text"; ii.maxLength = 30; ii.value = w.fx[k]; ii.addEventListener("change", () => setC((x) => { x.w[i].fx[k] = ii.value; })); d.appendChild(ii); fr.appendChild(d); });
+        card.appendChild(fr); }
       card.appendChild(field("Höchste Haltbarkeit", selectIn(nums(0, 4), w.hm, (v) => setC((x) => { x.w[i].hm = +v; x.w[i].hz = Math.min(x.w[i].hz, +v); }))));
     } else {
       card.appendChild(h("div", "gm", [w.art.map((k) => FA.DMG[k]).join(" / "), w.at.map((k) => AT_FULL[k]).join(" / "), w.rw ? "RW " + w.rw : "", w.h === 2 ? "zweihändig" : "einhändig"].filter(Boolean).join(" · ")));
       if (w.e) card.appendChild(h("div", "ge", w.e));
+      if (c.pt && w.fx.some(Boolean)) { const fr = h("div", "fxr");
+        FA.FX_STUFEN.forEach((n, k) => { const d = h("div"); d.appendChild(h("small", "", n)); d.appendChild(document.createTextNode(w.fx[k] || "-")); fr.appendChild(d); });
+        card.appendChild(fr); }
     }
     card.appendChild(durRow("Haltbarkeit", w.hz, w.hm, (v) => setC((x) => { x.w[i].hz = v; })));
     if (edit) { const del = h("button", "btn", "Waffe entfernen"); del.type = "button"; del.style.marginTop = "8px"; del.addEventListener("click", () => setC((x) => { x.w.splice(i, 1); })); card.appendChild(del); }
@@ -437,7 +544,7 @@ function viewGear(box, c) {
     sc2.appendChild(field("Eigenschaften", textIn(sh.e, 60, (v) => setC((x) => { x.sh.e = v; }))));
     sc2.appendChild(field("Höchste Haltbarkeit", selectIn(nums(0, 4), sh.hm, (v) => setC((x) => { x.sh.hm = +v; x.sh.hz = Math.min(x.sh.hz, +v); }))));
   } else if (hasSh) {
-    sc2.appendChild(h("div", "gm", [sh.v ? `Schildwert ${sh.v}W6` : "", sh.r ? `Resistenz +${sh.r}` : "", "belegt eine Hand"].filter(Boolean).join(" · ")));
+    sc2.appendChild(h("div", "gm", [sh.v ? `Schildwert ${sh.v}W6` : "", sh.r && !c.pt ? `Resistenz +${sh.r}` : "", "belegt eine Hand"].filter(Boolean).join(" · ")));
     if (sh.e) sc2.appendChild(h("div", "ge", sh.e));
   }
   if (hasSh) sc2.appendChild(durRow("Haltbarkeit", sh.hz, sh.hm, (v) => setC((x) => { x.sh.hz = v; })));
@@ -486,7 +593,8 @@ function viewFert(box, c) {
   listSec(box, "Merkmale (MW6)", c, "m", "n");
   listSec(box, "Makel", c, "x", "s");
   box.appendChild(h("h2", "", "Kampffertigkeiten"));
-  FA.KAMPF.forEach((n, i) => {
+  FA.kampfNames(c).forEach((n, i) => {
+    if (c.pt && i === 3 && !c.k[3] && !edit) return; // Schusswaffen sind im Playtest nicht dabei
     const li = h("div", "li"); li.appendChild(h("span", "", n));
     if (edit) li.appendChild(selectIn([[0, "-"], ...ROM], c.k[i], (v) => setC((x) => { x.k[i] = +v; }))); else li.appendChild(h("b", "", c.k[i] ? ROMAN[c.k[i]] : "-"));
     box.appendChild(li);
@@ -626,11 +734,12 @@ function standRows(c) {
   add("Erschöpfung", `${c.tr.exh} von ${FA.TR_MAX.exh}` + (FA.level(c.tr.exh) ? ` (Stufe ${ROMAN[FA.level(c.tr.exh)]})` : ""));
   if (c.t !== "w") add("Korruption", `${c.tr.corr} von ${FA.korrLimit(c)}`);
   if (c.t === "v") add("Brandmal", `${c.tr.brand} von ${FA.TR_MAX.brand}`);
-  add("Wunden", `${c.tr.wounds} von ${FA.TR_MAX.wounds}`);
+  add("Wunden", `${c.tr.wounds} von ${c.pt ? c.wm : FA.TR_MAX.wounds}`);
+  if (c.pt) { add("Regelstand", "Playtest v0.5" + (c.sty ? ", " + c.sty : "")); c.tk.forEach((t, i) => add(i === 0 ? "Techniken" : "", `${t.n || "?"}${t.b ? ": " + t.b : ""}`)); }
   add("Fertigkeiten", ranks(c.f, "r") || "keine");
   add("Merkmale", c.m.map((e) => `${e.n || "?"} ${e.v}`).join(", ") || "keine");
   add("Makel", c.x.filter(Boolean).join(", ") || "keine");
-  add("Kampf", FA.KAMPF.map((n, i) => `${n} ${c.k[i] ? ROMAN[c.k[i]] : "-"}`).join(", "));
+  add("Kampf", FA.kampfNames(c).map((n, i) => `${n} ${c.k[i] ? ROMAN[c.k[i]] : "-"}`).join(", "));
   add("Weg", c.weg); add("Schicksal", c.sf);
   if (c.t === "v") { add("Biest", c.biest); add("Biestfähigkeiten", ranks(c.bf, "g")); add("Fluchzeichen", c.nar.filter(Boolean).join(", ")); }
   if (c.t === "a") { add("Zauber", ranks(c.zz, "g")); add("Magienarben", c.nar.filter(Boolean).join(", ")); }
@@ -696,7 +805,8 @@ function viewVerlauf(box, c) {
 // ---------- Leerer Zustand ----------
 function viewEmpty(box) {
   const e = h("div", "empty"); e.appendChild(h("div", "", "Noch kein Charakter.")); box.appendChild(e);
-  const b = h("button", "big", "Neuen Charakter anlegen"); b.addEventListener("click", () => $("new").click()); box.appendChild(b);
+  const pg = h("button", "big", "Vorgefertigten Charakter wählen"); pg.addEventListener("click", () => { pgOpen = true; render(); }); box.appendChild(pg);
+  const b = h("button", "big alt", "Neuen Charakter anlegen"); b.addEventListener("click", () => $("new").click()); box.appendChild(b);
   const old = legacyChars();
   if (old.length) { const o = h("button", "big alt", `Aus der Würfel-Extension übernehmen (${old.length})`); o.addEventListener("click", importLegacy); box.appendChild(o); }
   const im = h("button", "big alt", "Sicherung laden"); im.addEventListener("click", () => { tab = "verlauf"; importOpen = true; render(); }); box.appendChild(im);
@@ -706,6 +816,7 @@ function render() {
   const keep = { y: window.scrollY };
   paintTop(); paintMsg();
   const box = $("main"); box.textContent = ""; const c = cur();
+  if (pgOpen) { $("tabs").textContent = ""; viewPregens(box); window.scrollTo(0, keep.y); return; }
   if (!c) { $("tabs").textContent = ""; if (importOpen) { /* Ladefeld ohne Charakter */ const b = h("div"); viewImportOnly(b); box.appendChild(b); } else viewEmpty(box); return; }
   paintTabs();
   if (tab === "bogen") viewBogen(box, c); else if (tab === "fert") viewFert(box, c); else if (tab === "gear") viewGear(box, c); else if (tab === "notiz") viewNotiz(box, c); else viewVerlauf(box, c);

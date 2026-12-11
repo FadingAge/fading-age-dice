@@ -11,7 +11,10 @@ export const ART = { w: "Weltlicher", v: "Verdammter", a: "Abtrünniger" };
 export const NATUREN = { hunger: "Hunger", eid: "Eid", vernunft: "Vernunft" };
 export const WF_ATTRS = 6; // Glück kann keine Wundfolge bekommen
 export const WF_MAX = 2; // je Attribut höchstens 2 eingetragene Wundfolgen
-export const MAX = { chars: 12, f: 24, m: 12, x: 12, bf: 6, zz: 12, nar: 6, cnn: 6, log: 80, q: 24, ev: 20, w: 4, notes: 4000 };
+export const MAX = { chars: 12, f: 24, m: 12, x: 12, bf: 6, zz: 12, nar: 6, cnn: 6, log: 80, q: 24, ev: 20, w: 4, notes: 4000, tk: 6 };
+// Playtest v0.5: Ausweichen statt Verteidigen, Furcht und Wundfolgen ruhen, Wunden wirken wie Erschöpfung
+export const KAMPF_PT = ["Ausweichen", "Nahkampf", "Fernkampf", "Schusswaffen"];
+export const kampfNames = (c) => (c && c.pt ? KAMPF_PT : KAMPF);
 export const TR_MAX = { fear: 6, exh: 6, wounds: 7, corr: 24, brand: 4 };
 
 export const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, parseInt(x) || 0));
@@ -63,9 +66,12 @@ export const RUESTUNGEN = [
 export const SCHILDE = [["Buckler", 2, 1, 2, "Verbergbar"], ["Schild", 4, 2, 3, ""], ["Turmschild", 6, 3, 4, "Sperrig"]];
 
 const idxs = (x, max, n) => [...new Set(arr(x, n).map((v) => parseInt(v)).filter((v) => v >= 0 && v <= max))];
+// fx: Waffeneffekte (Playtest v0.5) in drei Stufen: gering, regulär, stark
+export const FX_STUFEN = ["gering", "regulär", "stark"];
 export function cleanWeapon(e) {
-  e = obj(e); const hm = clamp(e.hm, 0, 4);
-  return { n: txt(e.n, 40), h: e.h === 2 ? 2 : 1, art: idxs(e.art, 2, 3), at: idxs(e.at, 6, 3), rw: txt(e.rw, 8), e: txt(e.e, 80), hm, hz: clamp(e.hz, 0, hm), eq: !!e.eq };
+  e = obj(e); const hm = clamp(e.hm, 0, 4), fx = arr(e.fx, 3);
+  return { n: txt(e.n, 40), h: e.h === 2 ? 2 : 1, art: idxs(e.art, 2, 3), at: idxs(e.at, 6, 3), rw: txt(e.rw, 8), e: txt(e.e, 80), hm, hz: clamp(e.hz, 0, hm), eq: !!e.eq,
+    fx: [0, 1, 2].map((i) => txt(fx[i], 30)) };
 }
 export function cleanArmor(e) {
   e = obj(e); const r = arr(e.r, 3), rr = [0, 1, 2].map((i) => clamp(r[i], 0, 12));
@@ -119,6 +125,9 @@ export function cleanChar(c) {
     w: arr(c.w, MAX.w).map(cleanWeapon), ar: cleanArmor(c.ar), sh: cleanShield(c.sh), mun: cleanMun(c.mun), rb: Math.max(clamp(c.rb, 0, 6), c.rv !== 1 && c.t !== "v" && c.t !== "a" ? 1 : 0), rv: 1, // ältere Stände: Weltliche bekommen ihr +1 jetzt sichtbar im Resistenzbonus
     dead: txt(c.dead, 80),
     notes: String(c.notes == null ? "" : c.notes).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f<>]/g, "").slice(0, MAX.notes),
+    // Playtest v0.5: eigener Regelstand für vorgefertigte Charaktere
+    pt: !!c.pt, wm: clamp(c.wm || 6, 1, TR_MAX.wounds), sty: txt(c.sty, 30), dsc: txt(c.dsc, 120),
+    tk: arr(c.tk, MAX.tk).map((e) => ({ n: txt(e && e.n, 30), b: txt(e && e.b, 160) })),
   };
 }
 export const newChar = (name = "") => cleanChar({ n: name, a: [3, 3, 3, 3, 3, 3, 3] });
@@ -131,10 +140,15 @@ export const wfTotal = (c) => c.wf.reduce((s, v) => s + v, 0);
 // Dazu kommen die Resistenz eines gehaltenen Schilds mit mindestens 1 Haltbarkeit und der Resistenzbonus (Weltliche haben dort automatisch +1).
 export function resist(c) {
   const arOn = c.ar.hz > 0, shOn = c.sh.act && c.sh.hz > 0;
+  // Playtest v0.5: nur die Rüstung zählt, ein gehaltener Schild schützt passiv gegen Geschosse (höchstens 6)
+  if (c.pt) return [0, 1, 2].map((i) => { const r = Math.max(BASIS_RES, arOn ? c.ar.r[i] : 0); return i === 2 && shOn ? Math.max(r, Math.min(6, r + c.sh.r)) : r; });
   return [0, 1, 2].map((i) => Math.max(BASIS_RES, arOn ? c.ar.r[i] : 0) + (shOn ? c.sh.r : 0) + c.rb);
 }
+// Playtest v0.5: Folgen eines Treffers je Zeile der Schwellen
+export const SW_FOLGEN = ["prallt ab", "1 Erschöpfung", "1 Wunde", "2 Wunden", "3 Wunden"];
 // Schadensschwellen je Schadensart (Wucht, Klinge, Geschoss), vier Stück: R, dann jeweils + Attribut + Charakterstufe. Mit den Attributen nach Abzug der Wundfolgen, wie das Charakterblatt.
 export function schwellen(c) {
+  if (c.pt) return resist(c).map((r) => [r, 2 * r, 3 * r, 4 * r]); // Playtest v0.5: Vielfache der Rüstung
   const R = resist(c), a = ATTRS.map((_, i) => effAttr(c, i)), L = c.tr.lvl, mk = (r, x, y, z) => { const s2 = r + x + L, s3 = s2 + y + L; return [r, s2, s3, s3 + z + L]; };
   return [mk(R[0], a[0], a[4], a[1]), mk(R[1], a[1], a[5], a[2]), mk(R[2], a[5], a[6], a[0])];
 }
@@ -146,6 +160,7 @@ export const korrLimit = (c) => (c.t === "a" ? Math.min(12, c.a[3] + c.tr.lvl) :
 export function alerts(c) {
   const out = [];
   if (c.dead) out.push({ k: "dead", t: "Gestorben: " + c.dead });
+  if (c.pt && c.tr.wounds >= c.wm) out.push({ k: "out", t: "Alle Wundfelder voll: aus dem Kampf" });
   if (c.t === "v" && c.tr.corr > 6) out.push({ k: "ausbruch", t: "Korruption über 6: Fluchausbruch" });
   if (c.t === "a" && c.tr.corr > korrLimit(c)) out.push({ k: "grenze", t: `Korruptionsgrenze (${korrLimit(c)}) überschritten: Entfesselung erzwungen` });
   if (handsUsed(c) > 2) out.push({ k: "hands", t: `Mehr als zwei Hände belegt (${handsUsed(c)}): Waffe oder Schild weglegen` });
@@ -156,14 +171,16 @@ export function alerts(c) {
 export function viewChar(c) {
   return { id: c.id, n: c.n, t: c.t, a: ATTRS.map((_, i) => effAttr(c, i)), a0: c.a.slice(), wf: [...c.wf, 0], k: c.k.slice(),
     f: c.f.map((e) => ({ n: e.n, r: e.r })), m: c.m.map((e) => ({ n: e.n, v: e.v })), x: c.x.slice(), dead: c.dead,
-    fear: level(c.tr.fear), exh: level(c.tr.exh), fac: c.fac, corr: c.tr.corr, lim: korrLimit(c),
-    gear: { w: c.w.filter((w) => w.eq).map((w) => ({ n: w.n, h: w.h, art: w.art.map((i) => DMG[i]), at: w.at.slice(), rw: w.rw, e: w.e, hz: w.hz, hm: w.hm })),
-      sh: c.sh.act ? { n: c.sh.n, v: c.sh.v, r: c.sh.r, hz: c.sh.hz, hm: c.sh.hm } : null } };
+    // Playtest v0.5: Furcht ruht, Erschöpfung und Wunden ziehen beide W6 ab (je Stufe 1 W6)
+    fear: c.pt ? 0 : level(c.tr.fear), exh: c.pt ? Math.min(4, level(c.tr.exh) + level(c.tr.wounds)) : level(c.tr.exh), fac: c.pt ? "" : c.fac, corr: c.tr.corr, lim: korrLimit(c),
+    pt: c.pt, kn: kampfNames(c).slice(), tk: c.pt ? c.tk.map((e) => ({ ...e })) : [],
+    gear: { w: c.w.filter((w) => w.eq).map((w) => ({ n: w.n, h: w.h, art: w.art.map((i) => DMG[i]), at: w.at.slice(), rw: w.rw, e: w.e, hz: w.hz, hm: w.hm, fx: w.fx.slice() })),
+      sh: c.sh.act ? { n: c.sh.n, v: c.sh.v, r: c.sh.r, hz: c.sh.hz, hm: c.sh.hm, e: c.sh.e } : null } };
 }
 // Kurzfassung für die SL: altes Format plus Wundfolgen und Tracker
 export function slView(c) {
   return { n: c.n, t: c.t, a: c.a.slice(), wf: c.wf.slice(), k: c.k.slice(), f: c.f.map((e) => ({ n: e.n, r: e.r })), m: c.m.map((e) => ({ n: e.n, v: e.v })), x: c.x.slice(),
-    tr: { fear: c.tr.fear, exh: c.tr.exh, corr: c.tr.corr, wounds: c.tr.wounds, brand: c.tr.brand, lvl: c.tr.lvl }, dead: c.dead };
+    tr: { fear: c.tr.fear, exh: c.tr.exh, corr: c.tr.corr, wounds: c.tr.wounds, brand: c.tr.brand, lvl: c.tr.lvl, wm: c.pt ? c.wm : 7 }, dead: c.dead, pt: c.pt };
 }
 
 // ---------- Änderungen mit Regeln ----------
@@ -177,8 +194,14 @@ export function applyChange(c, ch) {
   if (c.dead && k !== "revive") return { ok: false, text: "Der Charakter ist gestorben." };
   if (k === "revive") { if (!c.dead) return { ok: false, text: "Keine Änderung" }; c.dead = ""; return { ok: true, text: "Wieder am Leben" }; }
   if (k === "fear" || k === "exh" || k === "corr" || k === "brand" || k === "xp" || k === "kxp" || k === "lvl" || k === "wounds") {
-    const lo = k === "brand" || k === "lvl" ? 1 : 0, cap = k === "xp" || k === "kxp" ? 9999 : k === "lvl" ? 20 : TR_MAX[k];
+    const lo = k === "brand" || k === "lvl" ? 1 : 0, cap = k === "xp" || k === "kxp" ? 9999 : k === "lvl" ? 20 : k === "wounds" && c.pt ? c.wm : TR_MAX[k];
     const cur = c.tr[k], nv = stepOf(cur, ch, lo, cap);
+    if (k === "wounds" && c.pt) { // Playtest v0.5: kein Tod, volle Wundfelder heißt aus dem Kampf
+      if (nv === cur) return { ok: false, text: "Keine Änderung" };
+      c.tr.wounds = nv;
+      const lv = level(cur) !== level(nv) ? ` (Stufe ${level(nv)})` : "";
+      return { ok: true, text: `Wunden ${sgn(nv - cur)} (${cur} → ${nv})${lv}` + (nv >= c.wm ? ": aus dem Kampf" : "") };
+    }
     if (k === "wounds" && nv >= 7 && cur < 7) {
       if (!ch.force) return { ok: false, death: "Siebte Wunde" };
       c.dead = "Siebte Wunde"; c.tr.wounds = 7; return { ok: true, text: "Siebte Wunde: Der Charakter stirbt" };
@@ -298,4 +321,77 @@ export const active = (s) => s.chars.find((c) => c.id === s.ci) || null;
 // Automatisch-Modus: Der Würfel nutzt die Charakter-Extension, sobald dort ein Charakter existiert (und "Manuell" nicht gewählt ist)
 export function useAuto(ls = typeof localStorage !== "undefined" ? localStorage : null) {
   try { const d = JSON.parse(ls.getItem("fa-dice3") || "{}"); return !(d && d.src === "manual") && readStore(ls).chars.length > 0; } catch { return false; }
+}
+
+// ---------- Playtest v0.5: vorgefertigte Charaktere ----------
+// a: Kraft, Geschick, Präsenz, Intellekt, Wille, Sinne, Glück. k: Ausweichen, Nahkampf, Fernkampf, Schusswaffen.
+// Rüstung bewusst grob: ein Wert für alle drei Schadensarten. Wunden wie Erschöpfung (6 Felder).
+const W = (n, h, at, art, rw, e, fx, eq = true, hm = 3) => ({ n, h, at, art, rw, e, fx, eq, hm, hz: hm });
+const A = (n, r, hm, e = "") => ({ n, r: [r, r, r], hm, hz: hm, e });
+const T = (n, b) => ({ n, b });
+export const PREGENS = [
+  { n: "Brannhild", sty: "Brecherin", dsc: "Söldnerin mit Hellebarde. Steht vorn und räumt den Weg frei.",
+    a: [6, 3, 3, 3, 5, 4, 3], k: [0, 1, 0, 0], m: [{ n: "Schwere Faust", v: 1 }],
+    w: [W("Hellebarde", 2, [0], [0, 1], "1", "+1AW6, Sperrig", ["Wegstoßen", "Niederwerfen", "Verheerender Treffer"], true, 3)],
+    ar: A("Kettenrüstung", 4, 4, "Geräuschvoll"),
+    tk: [T("Wuchtiger Hieb", "Vor Eurem Nahkampfangriff: +2W6 auf den Angriff."), T("Rüstungsbrecher", "Nach Eurem Angriffswurf: Rüstung des Ziels -1.")] },
+  { n: "Ilsa", sty: "Duellantin", dsc: "Fechtlehrerin ohne Schüler. Schnell, wendig, kaum gepanzert.",
+    a: [3, 6, 4, 3, 3, 5, 3], k: [0, 1, 0, 0], m: [{ n: "Schnelle Hand", v: 1 }],
+    w: [W("Rapier", 1, [1], [1], "0", "Flink, Parieren +1W6", ["Kleiner Vorteil", "Ablenkung", "Entwaffnen"])],
+    ar: A("Lederharnisch", 3, 3),
+    tk: [T("Riposte", "Ihr wehrt einen Nahkampfangriff mit der Waffe vollständig ab: Ihr greift den Angreifer sofort an."), T("Finte", "Bevor sich das Ziel gegen Euren Nahkampfangriff verteidigt: seine Verteidigung -2W6.")] },
+  { n: "Gerold", sty: "Schildkämpfer", dsc: "Torwächter ohne Stadt. Fängt ab, was für andere bestimmt ist.",
+    a: [5, 4, 3, 3, 5, 4, 3], k: [0, 1, 0, 0], m: [{ n: "Breite Schultern", v: 1 }],
+    w: [W("Schwert", 1, [0, 1], [1], "0", "Parieren +1W6", ["Tiefer Treffer", "Abwehr brechen", "Entwaffnen"])],
+    ar: A("Schuppenpanzer", 5, 4, "Schwerfällig I"),
+    sh: { n: "Rundschild", v: 0, r: 1, hm: 3, hz: 3, act: true, e: "Schildblock +1 fester Erfolg, gegen Geschosse Rüstung +1" },
+    tk: [T("Abfangen", "Ein Gefährte neben Euch wird angegriffen: Ihr würfelt statt seiner einen Schildblock."), T("Schildstoß", "Nach einem vollständigen Schildblock gegen Nahkampf: Angreifer 1 Distanzstufe zurück, bei höherer Kraft zu Boden.")] },
+  { n: "Wenke", sty: "Schützin", dsc: "Wilderin aus den Grenzwäldern. Trifft, bevor man sie sieht.",
+    a: [3, 5, 3, 3, 4, 6, 3], k: [0, 0, 1, 0], m: [{ n: "Scharfe Augen", v: 1 }],
+    w: [W("Armbrust", 2, [1, 5], [2], "4", "Nachladen 1, +1AW6", ["Tiefer Treffer", "Zerschlagen 1", "Verheerender Treffer"]),
+      W("Kurzschwert", 1, [1], [1], "0", "", ["Zermürben", "Tiefer Treffer", "Abwehr brechen"], false)],
+    ar: A("Gambeson", 3, 3), mun: { n: "Bolzenköcher", a: 10 },
+    tk: [T("Ziel nehmen", "Ihr habt Euch in diesem Zug nicht bewegt: +2W6 auf Euren Fernkampfangriff."), T("Schnellladen", "Ihr erfüllt 1 Punkt Nachladen, ohne eine Aktion zu verbrauchen.")] },
+  { n: "Rask", sty: "Leichtfuß", dsc: "Gaukler und Messerheld. Ist nie dort, wo der Hieb landet.",
+    a: [4, 6, 4, 3, 3, 4, 3], k: [0, 1, 0, 0], m: [{ n: "Biegsame Glieder", v: 1 }],
+    w: [W("Säbel", 1, [0, 1], [1], "0", "Flink", ["Taumeln", "Tiefer Treffer", "Verheerender Treffer"])],
+    ar: A("Lederwams", 3, 2, "Verbergbar"),
+    tk: [T("Ins Leere", "Ihr weicht einem Nahkampfangriff vollständig aus: Der nächste Angriff gegen den Angreifer erhält +2W6."), T("Flinke Füße", "Zu Beginn Eures Zuges: 2 Distanzstufen bewegen, auch aus dem Nahkampf heraus.")] },
+  { n: "Nessa", sty: "Meuchlerin", dsc: "Diebin aus den Gassen. Sticht zu, wenn andere beschäftigt sind.",
+    a: [3, 5, 4, 4, 3, 5, 3], k: [0, 1, 0, 0], m: [{ n: "Leiser Schritt", v: 1 }],
+    w: [W("Dolch", 1, [1], [1], "0 (2)", "Verbergbar, Werfbar", ["Zermürben", "Rüstungsdurchbruch", "Verheerender Treffer"]),
+      W("Dolch", 1, [1], [1], "0 (2)", "Verbergbar, Werfbar", ["Zermürben", "Rüstungsdurchbruch", "Verheerender Treffer"])],
+    ar: A("Dunkle Kleidung", 2, 1, "Verbergbar"),
+    tk: [T("Aus dem Schatten", "Ihr greift unbemerkt an: Ein Pasch zählt als Drilling."), T("Feiger Stich", "Euer Ziel kämpft gerade mit einem Gefährten: Rüstung des Ziels -1.")] },
+];
+// Neuer Charakter aus einer Vorlage (eigene Kennung, damit dieselbe Vorlage mehrfach gewählt werden kann)
+export function pregenChar(i) {
+  const p = PREGENS[i]; if (!p) return null;
+  return cleanChar({ ...JSON.parse(JSON.stringify(p)), id: uid(), pt: true, wm: 6, t: "w", rb: 0, rv: 1, tr: { lvl: 1 } });
+}
+
+// ---------- Playtest v0.5: Waffeneffekte aus den Angriffswürfeln ----------
+// Pasch = gering, Drilling = regulär, Vierling oder mehr = stark + 1 Wunde. Erreicht die Augenzahl die Rüstung des Ziels, steigt der Effekt eine Stufe.
+// values: Augen der AW6. weapons: gezogene Waffen mit fx [gering, regulär, stark]. Rückgabe: kurze Zeilen für Anzeige und Verlauf.
+const OEFF = ["keine Öffnung", "+1 Öffnung", "+2 Öffnungen"];
+const GRUPPE = { 2: "Pasch", 3: "Drilling" };
+export function fxLines(values, weapons = []) {
+  const cnt = {}; (values || []).forEach((v) => { v = parseInt(v); if (v >= 1 && v <= 6) cnt[v] = (cnt[v] || 0) + 1; });
+  const groups = Object.entries(cnt).map(([v, n]) => ({ v: +v, n })).filter((g) => g.n >= 2).sort((a, b) => b.n - a.n || b.v - a.v);
+  if (!groups.length) return [];
+  // Effektnamen: eine Waffe mit Effekten, mehrere nur, wenn sie sich unterscheiden
+  const seen = new Set(), ws = (weapons || []).filter((w) => w && Array.isArray(w.fx) && w.fx.some(Boolean))
+    .filter((w) => { const k = w.fx.join("|"); if (seen.has(k)) return false; seen.add(k); return true; });
+  const name = (st) => {
+    if (!ws.length) return FX_STUFEN[st];
+    return ws.map((w) => (ws.length > 1 ? `${w.n}: ` : "") + (w.fx[st] || FX_STUFEN[st])).join(" / ");
+  };
+  const out = groups.slice(0, 2).map((g) => {
+    const head = g.n >= 4 ? (g.n === 4 ? "Vierling" : `${g.n} Gleiche`) : GRUPPE[g.n];
+    if (g.n >= 4) return `${head} (${g.v}er): ${name(2)} + 1 Wunde, ${OEFF[2]}`;
+    const st = g.n - 2; // 0 gering, 1 regulär
+    return `${head} (${g.v}er): ${name(st)}, ${OEFF[st]} · bei Rüstung bis ${g.v}: ${name(st + 1)}, ${OEFF[st + 1]}`;
+  });
+  if (groups.length > 1) out.push("Zwei Gruppen: einen Effekt wählen");
+  return out;
 }

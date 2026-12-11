@@ -298,6 +298,7 @@
     background: var(--panel); color: inherit; cursor: pointer; }
   .grid3 button.on { background: var(--acc); border-color: var(--acc); color: var(--onacc); font-weight: 700; }
 
+  .entry .fxl { margin-top: 3px; font-size: 12px; opacity: .9; }
   /* Effektwürfel: Schalter für den Angreifer, Symbol am Tisch für alle */
   #fxbtn { position: absolute; top: 6px; left: 6px; z-index: 3; width: 40px; height: 40px; padding: 0; cursor: pointer;
     border-radius: 50%; border: 1.5px solid var(--line2); background: rgba(0,0,0,.18); color: var(--mut);
@@ -549,7 +550,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/cannon.js/0.6.2/cannon.min.js" onerror="this.onerror=null;var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/cannon@0.6.2/build/cannon.min.js';document.head.appendChild(s)"></script>
 <script type="module">
-import * as FA from "./fa-core.js";
+import * as FA from "./fa-core.js?v=pt1";
   import OBR from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3/+esm";
 
   const CHANNEL = "de.fadingage.dice";
@@ -568,6 +569,11 @@ import * as FA from "./fa-core.js";
     return charView() && ch && picked.a >= 0 && S.nw === ch.a[picked.a] ? ATTRS[picked.a] : "";
   }
   function charView() { return S.charOpen && !!curCh(); } // Charakteransicht statt manueller Regler
+  function weaponBonus() {
+    const c = ptChar() ? curCh() : null; if (!c || !c.gear) return 0;
+    return c.gear.w.reduce((m, w) => { const x = /\+\s*(\d)\s*AW6/i.exec(w.e || ""); return Math.max(m, x ? parseInt(x[1]) : 0); }, 0);
+  }
+  function ptChar() { const c = autoOn() ? curCh() : null; return !!(c && c.pt); } // Playtest v0.5 (nur mit Charakter aus der Charakter-Extension)
   // Zusatz-W6 (-3 bis +3) gibt es nur in der Charakteransicht; wirksame normale W6 = Attribut + Zusatz - Erschöpfung
   const modW = () => (charView() ? S.wmod : 0);
   const effW = () => Math.max(0, S.nw + modW() - S.exh);
@@ -647,7 +653,7 @@ import * as FA from "./fa-core.js";
     if (s.fire === true) S.fire = "flicker"; else if (["flicker", "steady", "off"].includes(s.fire)) S.fire = s.fire;
     if (s.power !== undefined) S.power = clamp(s.power, 1, 5);
     if (s.vol !== undefined) S.vol = clamp(s.vol, 0, 100);
-    if (s.exh !== undefined) S.exh = clamp(s.exh, 0, 2);
+    if (s.exh !== undefined) S.exh = clamp(s.exh, 0, 4);
     if (s.fear !== undefined) S.fear = clamp(s.fear, 0, 2);
     if (s.wmod !== undefined) S.wmod = clamp(s.wmod, -3, 3);
     if (s.mode === "combat" || s.mode === "magic") S.mode = s.mode;
@@ -1376,7 +1382,7 @@ import * as FA from "./fa-core.js";
     let txt = "", mtone = "";
     const subs = []; // Zusatzzeilen unter dem Ergebnis
     if (state) {
-      if (state.done) txt = state.n > 0 ? `Angriffswert: ${state.sum}` : "Angriff verfehlt";
+      if (state.done) { txt = state.n > 0 ? `Angriffswert: ${state.sum}` : "Angriff verfehlt"; if (state.n > 0 && state.fx) subs.push(...state.fx); }
       else {
         txt = outcome(state.total, state.raw, pan);
         if (state.mode === "magic") { const L = magicLines(state); txt = L.txt; mtone = L.tone; subs.push(...L.subs); }
@@ -1411,7 +1417,7 @@ import * as FA from "./fa-core.js";
     $("push").disabled = !can;
     const cc = autoOn() ? curCh() : null, fc = cc && cc.fac ? String(cc.fac) : ""; // Facette steht im Push-Knopf: sie darf den Wurf antreiben
     $("facname").hidden = !fc; $("facname").textContent = fc; $("facname").classList.toggle("two", fc.length > 9); $("push").classList.toggle("hasfac", !!fc);
-    $("fxbtn").hidden = !(phase2 && adj > 0);
+    $("fxbtn").hidden = !(phase2 && adj > 0) || ptChar(); // Playtest v0.5: Effekte kommen aus Pasch und Drilling, kein Effektwürfel
     $("fxbtn").classList.toggle("on", effectOn);
     $("push").title = state && state.pushed ? "Gepusht" : "Push (Erfolglose neu würfeln)" + (fc ? ". Facette: " + fc + ", sie muss die Handlung glaubhaft antreiben" : "");
     const arm = !MINI && !!initArmed();
@@ -1427,6 +1433,7 @@ import * as FA from "./fa-core.js";
     $("reset").hidden = !state || settingsOpen;
     $("clearsel").hidden = settingsOpen; $("clearsel").disabled = revealing || !(state || S.nw || S.nm || S.skill || S.wmod || picked.a >= 0 || picked.m >= 0 || picked.f);
     if (phase2) {
+      $("adjbox").querySelector("small").textContent = state.wb ? `AW6 (inkl. +${state.wb} Waffe)` : "Erfolge ändern?";
       $("adjv").textContent = adj;
       $("adjm").disabled = adj <= 0; $("adjp").disabled = adj >= MAX_ATTACK;
     }
@@ -1440,7 +1447,7 @@ import * as FA from "./fa-core.js";
     return { id: String(r.id).slice(0, 64), pid: String(r.pid || "").slice(0, 64),
       name: String(r.name || "?").slice(0, 40), hidden: !!r.hidden, mask: !!r.mask, pushed: false, done: false,
       mode: r.mode === "combat" ? "combat" : r.mode === "magic" ? "magic" : r.mode === "init" ? "init" : "normal", probe: !!r.probe, attr: ATTRS.includes(r.attr) ? r.attr : "",
-      skill: clamp(r.skill, 0, 3), exh: clamp(r.exh, 0, 2), fz: clamp(r.fz, 0, 2), wmod: clamp(r.wmod, -3, 3), total: Math.max(0, parseInt(r.total) || 0),
+      skill: clamp(r.skill, 0, 3), exh: clamp(r.exh, 0, 4), fz: clamp(r.fz, 0, 2), wmod: clamp(r.wmod, -3, 3), total: Math.max(0, parseInt(r.total) || 0),
       raw: Number.isFinite(parseInt(r.raw)) ? parseInt(r.raw) : Math.max(0, parseInt(r.total) || 0),
       dice: (Array.isArray(r.dice) ? r.dice : []).slice(0, 24)
         .map((d) => ({ k: d.k === "m" ? "m" : d.k === "f" ? "f" : d.k === "z" ? "z" : d.k === "u" ? "u" : d.k === "i" ? "i" : "w", ...cleanDie(d) })) };
@@ -1456,8 +1463,10 @@ import * as FA from "./fa-core.js";
     return { id: String(p.id).slice(0, 64), name: String(p.name || "?").slice(0, 40),
       base: Math.max(0, parseInt(p.base) || 0),
       dice: (Array.isArray(p.dice) ? p.dice : []).slice(0, MAX_ATTACK).map(cleanDie),
-      effect: p.effect && typeof p.effect === "object" ? cleanDie(p.effect) : null };
+      effect: p.effect && typeof p.effect === "object" ? cleanDie(p.effect) : null,
+      fx: (Array.isArray(p.fx) ? p.fx : []).slice(0, 3).map((t) => String(t).replace(/[\u0000-\u001f<>]/g, "").slice(0, 160)) }; // Playtest v0.5: Waffeneffekte
   }
+  const escH = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
   // Texte für den Verlauf (eigene und fremde Würfe)
   const rollEntry = (r) => {
@@ -1471,7 +1480,7 @@ import * as FA from "./fa-core.js";
   const damageEntry = (p, eff) => {
     const n = p.dice.length, sum = p.dice.reduce((a, d) => a + d.v, 0), adjusted = p.base !== n ? ` (angepasst auf ${n})` : "";
     return [n > 0
-      ? `<b class="who"></b>: Angriffswert aus ${plural(p.base)}${adjusted}: ${n}W6 = <b>${sum}</b><div>${p.dice.map((d) => chip(d, false)).join("")}</div>${eff ? `<div>Effektwürfel: ${chip(eff, false)}</div>` : ""}`
+      ? `<b class="who"></b>: Angriffswert aus ${plural(p.base)}${adjusted}: ${n}W6 = <b>${sum}</b><div>${p.dice.map((d) => chip(d, false)).join("")}</div>${eff ? `<div>Effektwürfel: ${chip(eff, false)}</div>` : ""}${(p.fx || []).map((t) => `<div class="fxl">${escH(t)}</div>`).join("")}`
       : `<b class="who"></b>: Angriff verfehlt, ${plural(p.base)} angepasst auf 0`, p.name];
   };
   const pushEntry = (p, dice, ch, pan) =>
@@ -1480,13 +1489,15 @@ import * as FA from "./fa-core.js";
   // Eigener Wurf: Würfel und Ergebnis am Tisch
   function applyRoll(r) {
     const pan = panic(r.dice); if (pan) r.total = 0;
-    state = r; adj = Math.min(MAX_ATTACK, r.total); effectOn = false; showMark(null);
+    // Playtest v0.5: Waffenbonus (+X AW6 der gezogenen Waffe) kommt im zweiten Schritt automatisch dazu, wenn der Angriff Erfolge hat
+    r.wb = r.pid === myId && r.mode === "combat" && r.total > 0 ? weaponBonus() : 0;
+    state = r; adj = Math.min(MAX_ATTACK, r.total + r.wb); effectOn = false; showMark(null);
     showRoll(r.dice); updateUi();
     reveal(() => addEntry(...rollEntry(r)));
   }
   function applyDamage(p) {
     const n = p.dice.length, sum = p.dice.reduce((a, d) => a + d.v, 0);
-    if (state && state.id === p.id) { state.done = true; state.n = n; state.sum = sum; }
+    if (state && state.id === p.id) { state.done = true; state.n = n; state.sum = sum; state.fx = p.fx || []; }
     const eff = n > 0 && p.effect ? { ...p.effect, k: "e" } : null; // Effektwürfel: zählt nicht zum Angriffswert
     effectOn = false;
     showRoll(eff ? [...p.dice, eff] : p.dice); updateUi();
@@ -1593,7 +1604,7 @@ import * as FA from "./fa-core.js";
     $("lbl-m").textContent = fear ? "Furcht:" : "Merkmal:";
     $("pool-m-n").textContent = fear ? S.fear : S.nm;
     $("unit-m").textContent = fear ? "FurchtW6" : "MW6";
-    $("btn-exh").classList.toggle("on", S.exh > 0); $("btn-exh").innerHTML = ICON_EXH[S.exh];
+    $("btn-exh").classList.toggle("on", S.exh > 0); $("btn-exh").innerHTML = ICON_EXH[Math.min(2, S.exh)];
     $("btn-fear").classList.toggle("on", fear); $("btn-fear").innerHTML = ICON_FEAR[S.fear];
     document.querySelectorAll("#dots-exh button").forEach((b) => b.classList.toggle("on", +b.dataset.l <= S.exh));
     document.querySelectorAll("#dots-fear button").forEach((b) => b.classList.toggle("on", +b.dataset.l <= S.fear));
@@ -1804,10 +1815,15 @@ import * as FA from "./fa-core.js";
         if (w.hm) { const hp = mk("span", "hp"); hp.title = `Haltbarkeit ${w.hz} von ${w.hm}`; for (let k = 1; k <= w.hm; k++) hp.appendChild(mk("i", k <= w.hz ? "on" : "")); t2.appendChild(hp); }
         r.appendChild(t2);
         if (w.e) r.appendChild(mk("div", "t3", w.e));
+        if (ch.pt && w.fx && w.fx.some(Boolean)) r.appendChild(mk("div", "t3", "Effekte: " + w.fx.map((x) => x || "-").join(" | ")));
         lw.appendChild(r);
       });
       if (!ch.gear.w.length) lw.appendChild(mk("div", "t3", "Keine Waffe in der Hand. Im Charakterbogen unter Ausrüstung \"In der Hand\" wählen."));
-      if (ch.gear.sh) { const r = mk("div", "cw sh"), t1 = mk("div", "t1"); t1.appendChild(mk("b", "", ch.gear.sh.n || "Schild")); t1.appendChild(mk("span", "", [ch.gear.sh.v ? `Schildwert ${ch.gear.sh.v}W6` : "", ch.gear.sh.r ? `Resistenz +${ch.gear.sh.r}` : ""].filter(Boolean).join(" · "))); r.appendChild(t1); lw.appendChild(r); }
+      if (ch.gear.sh) { const r = mk("div", "cw sh"), t1 = mk("div", "t1"); t1.appendChild(mk("b", "", ch.gear.sh.n || "Schild")); t1.appendChild(mk("span", "", ch.pt ? (ch.gear.sh.e || "") : [ch.gear.sh.v ? `Schildwert ${ch.gear.sh.v}W6` : "", ch.gear.sh.r ? `Resistenz +${ch.gear.sh.r}` : ""].filter(Boolean).join(" · "))); r.appendChild(t1); lw.appendChild(r); }
+      if (ch.pt && ch.tk && ch.tk.length) { // Kampftechniken zum Nachlesen (je 1 Öffnung)
+        const r = mk("div", "cw"), t1 = mk("div", "t1"); t1.appendChild(mk("b", "", "Techniken")); t1.appendChild(mk("span", "", "je 1 Öffnung")); r.appendChild(t1);
+        ch.tk.forEach((t) => { const d = mk("div", "t3"); const b = mk("b", "", t.n); d.appendChild(b); d.appendChild(document.createTextNode(t.b ? ": " + t.b : "")); r.appendChild(d); });
+        lw.appendChild(r); }
     }
     const secAttr = () => {
     // Attribute mit Erschöpfung
@@ -1840,7 +1856,7 @@ import * as FA from "./fa-core.js";
     // Kampffertigkeiten
     const g3 = grp(); head(g3, "Kampffertigkeiten").classList.add("c");
     const lk = mk("div", "clist"); lk.style.marginTop = "4px"; g3.appendChild(lk);
-    KAMPF.forEach((n, i) => lk.appendChild(crow("k", i, n, ch.k[i] ? ROMAN[ch.k[i]] : "-", picked.f === "k" + i && S.skill === ch.k[i], !ch.k[i])));
+    (ch.kn || KAMPF).forEach((n, i) => { if (ch.pt && i === 3 && !ch.k[3]) return; lk.appendChild(crow("k", i, n, ch.k[i] ? ROMAN[ch.k[i]] : "-", picked.f === "k" + i && S.skill === ch.k[i], !ch.k[i])); });
     };
     const secMakel = () => {
     // Makel
@@ -2134,9 +2150,10 @@ import * as FA from "./fa-core.js";
       const n = clamp(adj, 0, MAX_ATTACK);
       const dice = Array.from({ length: n }, () => ({ v: randInt(6), ...look("w") }));
       const sum = dice.reduce((a, d) => a + d.v, 0);
-      const effect = effectOn && n > 0 ? { v: randInt(6), ...look("f") } : null;
-      await send({ type: "damage", id: state.id, name: await OBR.player.getName(), base: state.total, dice, effect,
-        summary: n > 0 ? `Angriffswert ${sum} (${n}W6)${effect ? `, Effektwürfel ${effect.v}` : ""}` : "Angriff verfehlt" }, state.hidden);
+      const effect = effectOn && n > 0 && !ptChar() ? { v: randInt(6), ...look("f") } : null;
+      const ch = ptChar() ? curCh() : null, fx = ch ? FA.fxLines(dice.map((d) => d.v), ch.gear ? ch.gear.w : []) : [];
+      await send({ type: "damage", id: state.id, name: await OBR.player.getName(), base: state.total + (state.wb || 0), dice, effect, fx,
+        summary: n > 0 ? `Angriffswert ${sum} (${n}W6)${effect ? `, Effektwürfel ${effect.v}` : ""}${fx.length ? ", " + fx[0].split(" · ")[0] : ""}` : "Angriff verfehlt" }, state.hidden);
       setTimeout(() => { $("roll").disabled = false; }, 800);
     }
 

@@ -21,7 +21,7 @@ export function cleanChar(c) {
   return { n: txt(c.n), t: c.t === "v" || c.t === "a" ? c.t : "w", a: ATTRS.map((_, i) => clamp(a[i], 1, 7)), k: KAMPF.map((_, i) => clamp(k[i], 0, 3)),
     // Wundfolgen (je Attribut 0-2) und Zustand kommen nur von Spielern, die die Charakter-Extension nutzen
     wf: [0, 1, 2, 3, 4, 5].map((i) => clamp(w[i], 0, 2)),
-    tr: t ? { fear: clamp(t.fear, 0, 6), exh: clamp(t.exh, 0, 6), corr: clamp(t.corr, 0, 24), wounds: clamp(t.wounds, 0, 7), brand: clamp(t.brand, 0, 4), lvl: clamp(t.lvl, 0, 20) } : null,
+    tr: t ? { fear: clamp(t.fear, 0, 6), exh: clamp(t.exh, 0, 6), corr: clamp(t.corr, 0, 24), wounds: clamp(t.wounds, 0, 7), wm: clamp(t.wm || 7, 1, 7), brand: clamp(t.brand, 0, 4), lvl: clamp(t.lvl, 0, 20) } : null,
     dead: txt(c.dead, 80),
     f: list(c.f, MAX.f).map((e) => ({ n: txt(e && e.n), r: clamp(e && e.r, 1, 3) })),
     m: list(c.m, MAX.m).map((e) => ({ n: txt(e && e.n), v: clamp(e && e.v, 1, 3) })),
