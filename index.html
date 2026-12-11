@@ -279,7 +279,10 @@
   #res .corrbtn:not(.done) { cursor: pointer; border-bottom: 2px dashed currentColor; padding-bottom: 1px; }
   #res .corrbtn.done { opacity: .75; }
   #res > .corrbtn { display: inline-block; }
-  #res .sub { display: block; margin-top: 3px; font-size: 11px; font-weight: 600; opacity: .85; }
+  #res .sub { display: block; margin-top: 3px; font-size: 13px; font-weight: 600; opacity: .9; }
+  html[data-fs="1"] #res { font-size: 17px; } html[data-fs="1"] #res .sub { font-size: 15px; }
+  html[data-fs="2"] #res { font-size: 20px; } html[data-fs="2"] #res .sub { font-size: 17px; }
+  html[data-fs="1"] .entry .fxl { font-size: 14px; } html[data-fs="2"] .entry .fxl { font-size: 16px; }
   #res.panic { animation: pulse .8s ease-in-out 2; text-shadow: 0 0 10px #b46cff; }
   @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.14); } }
   .slot, .sbtn, .abtn, .seg button { transition: transform .08s ease, background-color .15s, border-color .15s, opacity .15s; }
