@@ -214,6 +214,10 @@
   .cw .ab.on { background: var(--acc); color: var(--onacc); }
   .cw .ab:disabled { opacity: .35; cursor: default; }
   .cw .t3 { margin-top: 3px; font-size: 12px; color: var(--txt); opacity: .85; overflow-wrap: anywhere; }
+  /* Playtest v0.5: Techniken und Waffeneffekte gut lesbar, wachsen mit der Schriftgröße */
+  .cw .tkw { margin-top: 5px; font-size: 14px; line-height: 1.4; opacity: 1; }
+  .cw .tkw b { color: var(--txt); }
+  html[data-fs="1"] .cw .tkw { font-size: 16px; } html[data-fs="2"] .cw .tkw { font-size: 18px; }
   .cw .hp { display: inline-flex; gap: 3px; margin-left: auto; }
   .cw .hp i { width: 10px; height: 10px; border: 2px solid var(--acc2); border-radius: 3px; box-sizing: border-box; }
   .cw .hp i.on { background: var(--acc2); }
@@ -1817,14 +1821,14 @@ import * as FA from "./fa-core.js?v=pt2";
         if (w.hm) { const hp = mk("span", "hp"); hp.title = `Haltbarkeit ${w.hz} von ${w.hm}`; for (let k = 1; k <= w.hm; k++) hp.appendChild(mk("i", k <= w.hz ? "on" : "")); t2.appendChild(hp); }
         r.appendChild(t2);
         if (w.e) r.appendChild(mk("div", "t3", w.e));
-        if (ch.pt && w.fx && w.fx.some(Boolean)) r.appendChild(mk("div", "t3", "Effekte: " + w.fx.map((x) => x || "-").join(" | ")));
+        if (ch.pt && w.fx && w.fx.some(Boolean)) r.appendChild(mk("div", "t3 tkw", "Effekte: " + w.fx.map((x) => x || "-").join(" | ")));
         lw.appendChild(r);
       });
       if (!ch.gear.w.length) lw.appendChild(mk("div", "t3", "Keine Waffe in der Hand. Im Charakterbogen unter Ausrüstung \"In der Hand\" wählen."));
       if (ch.gear.sh) { const r = mk("div", "cw sh"), t1 = mk("div", "t1"); t1.appendChild(mk("b", "", ch.gear.sh.n || "Schild")); t1.appendChild(mk("span", "", ch.pt ? (ch.gear.sh.e || "") : [ch.gear.sh.v ? `Schildwert ${ch.gear.sh.v}W6` : "", ch.gear.sh.r ? `Resistenz +${ch.gear.sh.r}` : ""].filter(Boolean).join(" · "))); r.appendChild(t1); lw.appendChild(r); }
       if (ch.pt && ch.tk && ch.tk.length) { // Kampftechniken zum Nachlesen (je 1 Öffnung)
         const r = mk("div", "cw"), t1 = mk("div", "t1"); t1.appendChild(mk("b", "", "Techniken")); t1.appendChild(mk("span", "", "je 1 Öffnung")); r.appendChild(t1);
-        ch.tk.forEach((t) => { const d = mk("div", "t3"); const b = mk("b", "", t.n); d.appendChild(b); d.appendChild(document.createTextNode(t.b ? ": " + t.b : "")); r.appendChild(d); });
+        ch.tk.forEach((t) => { const d = mk("div", "t3 tkw"); const b = mk("b", "", t.n); d.appendChild(b); d.appendChild(document.createTextNode(t.b ? ": " + t.b : "")); r.appendChild(d); });
         lw.appendChild(r); }
     }
     const secAttr = () => {
