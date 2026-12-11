@@ -1134,7 +1134,7 @@ import * as FA from "./fa-core.js?v=pt1";
     d.gs = GLOW.map(([sc]) => sc).map((sc, i) => { const s = new THREE.Mesh(geo, d.gm[i]); s.scale.setScalar(sc); s.visible = false; m.add(s); return s; });
   }
   function setGlow(m) { // weiß bei Erfolg, rot bei negativen Erfolgen (FurchtW6 mit 1-2, gepushte W6/MW6 mit 1-2)
-    const d = m.userData, h = d.k === "u" ? (d.v >= 4 ? 1 : -1) : d.k === "z" ? (d.v >= 5 ? 1 : d.v <= 2 ? -1 : 0) : d.k ? hit({ k: d.k, v: d.v }) : 0;
+    const d = m.userData, h = d.g ? 1 : d.k === "u" ? (d.v >= 4 ? 1 : -1) : d.k === "z" ? (d.v >= 5 ? 1 : d.v <= 2 ? -1 : 0) : d.k ? hit({ k: d.k, v: d.v }) : 0;
     const neg = h < 0 || (d.pushed && (d.k === "w" || d.k === "m") && d.v <= 2);
     d.glowOn = !!(!d.q && !S.lite && S.glow !== "off" && !rollPanic && (h > 0 || (neg && S.glow === "all")));
     d.gm.forEach((x) => x.color.set(h > 0 ? 0xffffff : 0xff3a3a));
@@ -1179,7 +1179,7 @@ import * as FA from "./fa-core.js?v=pt1";
     dice.forEach((d, i) => {
       const m = new THREE.Mesh(geo, materials(d.hex, d.pip, d.q ? "q" : S.style, S.surf, d.pat));
       m.userData = { tx: ((i % cols) - (cols - 1) / 2) * 1.5, tz: (Math.floor(i / cols) - (rows - 1) / 2) * 1.5,
-        hex: d.hex, pip: d.pip, pat: d.pat, k: d.k, q: !!d.q, pushed: !!d.pushed };
+        hex: d.hex, pip: d.pip, pat: d.pat, k: d.k, q: !!d.q, pushed: !!d.pushed, g: !!d.g };
       makeGlow(m); placeStatic(m, d.v); setGlow(m);
       const sh = new THREE.Mesh(shGeo, new THREE.MeshBasicMaterial({ map: shTex, transparent: true, depthWrite: false, opacity: 0 }));
       sh.rotation.x = -Math.PI / 2; m.userData.sh = sh;
@@ -1500,7 +1500,9 @@ import * as FA from "./fa-core.js?v=pt1";
     if (state && state.id === p.id) { state.done = true; state.n = n; state.sum = sum; state.fx = p.fx || []; }
     const eff = n > 0 && p.effect ? { ...p.effect, k: "e" } : null; // Effektwürfel: zählt nicht zum Angriffswert
     effectOn = false;
-    showRoll(eff ? [...p.dice, eff] : p.dice); updateUi();
+    const gb = p.fx && p.fx.length ? FA.fxBest(p.dice.map((d) => d.v)) : null; // Playtest v0.5: Pasch, Drilling oder Vierling leuchten
+    const shownD = gb ? p.dice.map((d) => (d.v === gb.v ? { ...d, g: true } : d)) : p.dice;
+    showRoll(eff ? [...shownD, eff] : shownD); updateUi();
     reveal(() => addEntry(...damageEntry(p, eff)));
     if (eff) reveal(() => showMark(eff));
   }
@@ -2151,9 +2153,10 @@ import * as FA from "./fa-core.js?v=pt1";
       const dice = Array.from({ length: n }, () => ({ v: randInt(6), ...look("w") }));
       const sum = dice.reduce((a, d) => a + d.v, 0);
       const effect = effectOn && n > 0 && !ptChar() ? { v: randInt(6), ...look("f") } : null;
-      const ch = ptChar() ? curCh() : null, fx = ch ? FA.fxLines(dice.map((d) => d.v), ch.gear ? ch.gear.w : []) : [];
+      const ch = ptChar() && n > 0 ? curCh() : null, wb = state.wb || 0;
+      const fx = ch ? FA.fxLines(dice.map((d) => d.v), ch.gear ? ch.gear.w : [], Math.max(0, n - wb)) : [];
       await send({ type: "damage", id: state.id, name: await OBR.player.getName(), base: state.total + (state.wb || 0), dice, effect, fx,
-        summary: n > 0 ? `Angriffswert ${sum} (${n}W6)${effect ? `, Effektwürfel ${effect.v}` : ""}${fx.length ? ", " + fx[0].split(" · ")[0] : ""}` : "Angriff verfehlt" }, state.hidden);
+        summary: n > 0 ? `Angriffswert ${sum} (${n}W6)${effect ? `, Effektwürfel ${effect.v}` : ""}${fx.length > 1 ? ", " + fx.slice(1).join(", ") : ""}` : "Angriff verfehlt" }, state.hidden);
       setTimeout(() => { $("roll").disabled = false; }, 800);
     }
 

@@ -23,7 +23,7 @@ Jeder Charakter hat einen Regelstand (v0.4 oder Playtest v0.5, umstellbar mit de
 - Furcht, Wundfolgen und Effektwürfel ruhen.
 - Erschöpfung und Wunden: ab Feld 3 je -1W6, ab Feld 5 je -2W6. Die Würfel ziehen beides automatisch ab. Alle Wundfelder voll: aus dem Kampf.
 - Schadensschwellen: Rüstung mal 1, 2, 3 und 4, als Spannen zum Ablesen. Ein gehaltener Schild gibt Rüstung gegen Geschosse.
-- Waffen haben drei Effekte (gering, regulär, stark). Nach dem Angriffswert zeigt die Würfel-Extension Pasch, Drilling oder Vierling mit den passenden Effekten an, und dazu, ab welcher Rüstung der Treffer durchschlägt.
+- Waffen haben drei Effekte (gering, regulär, stark). Nach dem Angriffswert leuchten Pasch, Drilling oder Vierling auf, und die Würfel-Extension zeigt Erfolge, Effekt (Stufe und Name) und Öffnungen. Ob die Rüstung erreicht ist und der Effekt eine Stufe steigt, prüft die SL.
 - +X AW6 der Waffe wird im zweiten Angriffsschritt automatisch dazugezählt. Hebt die Verteidigung alle Erfolge auf, die Zahl mit dem Minus auf 0 setzen.
 - Kampftechniken stehen im Charakter und im Kampfmodus der Würfel-Extension.
 

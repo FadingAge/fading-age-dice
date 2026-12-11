@@ -371,27 +371,24 @@ export function pregenChar(i) {
 }
 
 // ---------- Playtest v0.5: Waffeneffekte aus den Angriffswürfeln ----------
-// Pasch = gering, Drilling = regulär, Vierling oder mehr = stark + 1 Wunde. Erreicht die Augenzahl die Rüstung des Ziels, steigt der Effekt eine Stufe.
-// values: Augen der AW6. weapons: gezogene Waffen mit fx [gering, regulär, stark]. Rückgabe: kurze Zeilen für Anzeige und Verlauf.
-const OEFF = ["keine Öffnung", "+1 Öffnung", "+2 Öffnungen"];
-const GRUPPE = { 2: "Pasch", 3: "Drilling" };
-export function fxLines(values, weapons = []) {
+// Pasch = gering, Drilling = regulär, Vierling oder mehr = stark + 1 Wunde. Ob der Treffer die Rüstung erreicht und eine Stufe steigt, prüft die SL.
+// Beste Gruppe: die meisten gleichen Würfel, bei Gleichstand die höhere Augenzahl. Ergebnis { v, n } oder null.
+export function fxBest(values) {
   const cnt = {}; (values || []).forEach((v) => { v = parseInt(v); if (v >= 1 && v <= 6) cnt[v] = (cnt[v] || 0) + 1; });
-  const groups = Object.entries(cnt).map(([v, n]) => ({ v: +v, n })).filter((g) => g.n >= 2).sort((a, b) => b.n - a.n || b.v - a.v);
-  if (!groups.length) return [];
-  // Effektnamen: eine Waffe mit Effekten, mehrere nur, wenn sie sich unterscheiden
-  const seen = new Set(), ws = (weapons || []).filter((w) => w && Array.isArray(w.fx) && w.fx.some(Boolean))
-    .filter((w) => { const k = w.fx.join("|"); if (seen.has(k)) return false; seen.add(k); return true; });
-  const name = (st) => {
-    if (!ws.length) return FX_STUFEN[st];
-    return ws.map((w) => (ws.length > 1 ? `${w.n}: ` : "") + (w.fx[st] || FX_STUFEN[st])).join(" / ");
-  };
-  const out = groups.slice(0, 2).map((g) => {
-    const head = g.n >= 4 ? (g.n === 4 ? "Vierling" : `${g.n} Gleiche`) : GRUPPE[g.n];
-    if (g.n >= 4) return `${head} (${g.v}er): ${name(2)} + 1 Wunde, ${OEFF[2]}`;
-    const st = g.n - 2; // 0 gering, 1 regulär
-    return `${head} (${g.v}er): ${name(st)}, ${OEFF[st]} · bei Rüstung bis ${g.v}: ${name(st + 1)}, ${OEFF[st + 1]}`;
-  });
-  if (groups.length > 1) out.push("Zwei Gruppen: einen Effekt wählen");
+  const g = Object.entries(cnt).map(([v, n]) => ({ v: +v, n })).filter((x) => x.n >= 2).sort((a, b) => b.n - a.n || b.v - a.v);
+  return g[0] || null;
+}
+const STUFE_TXT = ["Geringer Effekt", "Regulärer Effekt", "Starker Effekt"];
+const OEFF = ["Keine Öffnung", "+1 Öffnung", "+2 Öffnungen"];
+// Zeilen für Anzeige und Verlauf: Erfolge, Effekt (Stufe und Name), Öffnungen
+export function fxLines(values, weapons = [], erfolge = null) {
+  const out = []; if (erfolge != null) out.push(erfolge === 1 ? "1 Erfolg" : `${erfolge} Erfolge`);
+  const g = fxBest(values);
+  if (!g) { out.push("Kein Effekt", OEFF[0]); return out; }
+  const st = Math.min(2, g.n - 2);
+  const seen = new Set(), ws = (weapons || []).filter((w) => w && Array.isArray(w.fx) && w.fx[st])
+    .filter((w) => { if (seen.has(w.fx[st])) return false; seen.add(w.fx[st]); return true; });
+  const nm = ws.length ? ws.map((w) => (ws.length > 1 ? `${w.n}: ` : "") + w.fx[st]).join(" / ") : "";
+  out.push(`${STUFE_TXT[st]}${nm ? ": " + nm : ""}${g.n >= 4 ? " + 1 Wunde" : ""}`, OEFF[st]);
   return out;
 }
