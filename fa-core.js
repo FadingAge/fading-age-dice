@@ -345,7 +345,7 @@ export const PREGENS = [
     w: [W("Schwert", 1, [0, 1], [1], "0", "Parieren +1W6", ["Tiefer Treffer", "Abwehr brechen", "Entwaffnen"])],
     ar: A("Schuppenpanzer", 5, 4, "Schwerfällig I"),
     sh: { n: "Rundschild", v: 0, r: 1, hm: 3, hz: 3, act: true, e: "+1 fester Erfolg beim Schildblock, gegen Geschosse Rüstung +1" },
-    tk: [T("Abfangen", "Schildblock für Gefährten neben Euch."), T("Schildstoß", "Nach vollem Schildblock: Angreifer 1 Distanzstufe zurück.")] },
+    tk: [T("Abfangen", "Schildblock für Gefährten neben Euch."), T("Schildstoß", "Nach vollem Block: 1 Stufe zurück.")] },
   { n: "Wenke", sty: "Schützin", dsc: "Wilderin aus den Grenzwäldern. Trifft, bevor man sie sieht.",
     a: [3, 5, 3, 3, 4, 6, 3], k: [0, 0, 1, 0], m: [{ n: "Scharfe Augen", v: 1 }],
     w: [W("Armbrust", 2, [1, 5], [2], "4", "Nachladen 2, +1AW6", ["Tiefer Treffer", "Zerschlagen 1", "Verheerender Treffer"]),
@@ -356,13 +356,13 @@ export const PREGENS = [
     a: [4, 6, 4, 3, 3, 4, 3], k: [0, 1, 0, 0], m: [{ n: "Biegsame Glieder", v: 1 }],
     w: [W("Säbel", 1, [0, 1], [1], "0", "Flink", ["Taumeln", "Tiefer Treffer", "Verheerender Treffer"])],
     ar: A("Lederwams", 3, 2, "Verbergbar"),
-    tk: [T("Ins Leere", "Nach vollem Ausweichen: nächster Angriff auf den Angreifer +2W6."), T("Flinke Füße", "2 Distanzstufen bewegen, auch aus dem Nahkampf.")] },
+    tk: [T("Ins Leere", "Nach Ausweichen: Angriff auf ihn +2W6."), T("Flinke Füße", "2 Distanzstufen, auch aus Nahkampf.")] },
   { n: "Nessa", sty: "Meuchlerin", dsc: "Diebin aus den Gassen. Sticht zu, wenn andere beschäftigt sind.",
     a: [3, 5, 4, 4, 3, 5, 3], k: [0, 1, 0, 0], m: [{ n: "Leiser Schritt", v: 1 }],
     w: [W("Dolch", 1, [1], [1], "0 (2)", "Verbergbar, Werfbar", ["Zermürben", "Rüstungsdurchbruch", "Verheerender Treffer"]),
       W("Dolch", 1, [1], [1], "0 (2)", "Verbergbar, Werfbar", ["Zermürben", "Rüstungsdurchbruch", "Verheerender Treffer"])],
     ar: A("Dunkle Kleidung", 2, 1, "Verbergbar"),
-    tk: [T("Aus dem Schatten", "Unbemerkt: Pasch zählt als Drilling."), T("Feiger Stich", "Ziel kämpft mit Gefährten: Rüstung des Ziels -1.")] },
+    tk: [T("Aus dem Schatten", "Unbemerkt: Pasch = Drilling."), T("Feiger Stich", "Ziel mit Gefährten gebunden: Rüstung -1.")] },
 ];
 // Neuer Charakter aus einer Vorlage (eigene Kennung, damit dieselbe Vorlage mehrfach gewählt werden kann)
 export function pregenChar(i) {
