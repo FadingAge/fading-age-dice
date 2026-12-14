@@ -1,0 +1,13 @@
+{
+  "name": "Fading Age Charakter",
+  "version": "0.4.3",
+  "manifest_version": 1,
+  "action": {
+    "title": "Charakter",
+    "icon": "https://fadingage.github.io/fading-age-dice/held/icon.svg?v=3",
+    "popover": "https://fadingage.github.io/fading-age-dice/held/index.html",
+    "width": 420,
+    "height": 720
+  },
+  "background_url": "https://fadingage.github.io/fading-age-dice/held/background.html"
+}
