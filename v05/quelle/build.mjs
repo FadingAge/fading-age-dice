@@ -1,0 +1,7 @@
+import esbuild from "esbuild"; import fs from "fs";
+const js = (await esbuild.build({ entryPoints: ["src/demo.js"], bundle: true, minify: true, write: false, format: "iife", loader: { ".json": "json" }, target: "es2020" })).outputFiles[0].text.replace(/<\/script/g, "<\\/script");
+const css = ["fonts", "style", "tray", "demo"].map((f) => fs.readFileSync(`src/${f}.css`, "utf8")).join("\n"), map = fs.readFileSync("src/map.svg", "utf8");
+const body = `<div id="map">${map}</div><div id="tisch"></div><div id="minis"></div><div class="leiste"><button id="auf" class="an">Würfeln</button></div><div id="panel"></div><div class="unten"><span>Entwurf</span><button id="mit">Mitspieler würfelt</button><button id="karte">Karte hell/dunkel</button></div>`;
+fs.mkdirSync("out", { recursive: true });
+fs.writeFileSync("out/index.html", `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fading Age Würfel - Entwurf</title><meta name="claude:search" content="Anklickbarer Entwurf einer Würfeloberfläche für Fading Age, aufgebaut wie der Charakterbogen. Man wählt Attribut, Fertigkeit und Merkmal, und 3D-Würfel fallen auf eine Dungeonkarte. Mit Push, Glück, Furcht, Erschöpfung und vier Farbstilen. Dice roller, virtual tabletop mock-up."><style>${css}</style></head><body>${body}<script>${js}</script></body></html>`);
+console.log((fs.statSync("out/index.html").size / 1e6).toFixed(2), "MB");

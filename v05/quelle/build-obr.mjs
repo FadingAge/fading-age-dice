@@ -1,0 +1,8 @@
+import esbuild from "esbuild"; import fs from "fs"; const Z = process.argv[2]; fs.mkdirSync(Z, { recursive: true });
+const v = JSON.parse(fs.readFileSync("version.json", "utf8")).version;
+await esbuild.build({ entryPoints: { fenster: "src/fenster.js", tisch: "src/tischseite.js", hintergrund: "src/hintergrund.js" }, bundle: true, minify: true, splitting: true, format: "esm", outdir: Z, target: "es2020", legalComments: "eof", chunkNames: "teil-[hash]" });
+fs.writeFileSync(`${Z}/stil.css`, ["fonts", "style", "tray", "obr"].map((f) => fs.readFileSync(`src/${f}.css`, "utf8")).join("\n"));
+const seite = (t, js, body, css = true) => `<!doctype html>\n<html lang="de">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${t}</title>${css ? `\n<link rel="stylesheet" href="stil.css?v=${v}">` : ""}\n</head>\n<body>${body}<script type="module" src="${js}.js?v=${v}"></script></body>\n</html>\n`;
+fs.writeFileSync(`${Z}/index.html`, seite("Fading Age Würfel v0.5", "fenster", '<div id="panel"></div>')); fs.writeFileSync(`${Z}/tisch.html`, seite("Fading Age Tisch", "tisch", '<div id="tisch"></div><div id="minis"></div>')); fs.writeFileSync(`${Z}/hintergrund.html`, seite("Fading Age Hintergrund", "hintergrund", "", false));
+fs.copyFileSync("src/sounds.json", `${Z}/sounds.json`);
+const B = "https://fadingage.github.io/fading-age-dice/v05/"; fs.writeFileSync(`${Z}/manifest.json`, JSON.stringify({ name: "Fading Age Würfel v0.5", version: v, manifest_version: 1, action: { title: "Fading Age v0.5", icon: B + "icon.svg", popover: B + "index.html", width: 420, height: 800 }, background_url: B + "hintergrund.html" }, null, 2) + "\n");

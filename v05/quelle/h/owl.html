@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0;height:100%;overflow:hidden;background:#d9cbb0}iframe{border:0}#pop{position:absolute;left:8px;top:60px;width:420px;height:min(800px,calc(100% - 76px));border-radius:12px;overflow:hidden}#pop iframe{width:100%;height:100%}.modal{position:fixed;inset:0;z-index:9}.modal iframe{width:100%;height:100%}</style>
+<div id="karte" style="position:absolute;inset:0;background:repeating-linear-gradient(0deg,#0002 0 1px,transparent 1px 60px),repeating-linear-gradient(90deg,#0002 0 1px,transparent 1px 60px)"></div><div id="pop"></div>
+<script>
+const q=new URLSearchParams(location.search),EXT="http://localhost:8002/",ref=btoa(location.origin+" raum1"),me=q.get("id"),F=new Map(),subs=new Map();window.log=[];window.klick=0;document.getElementById("karte").onclick=()=>klick++;
+const src=u=>u+(u.includes("?")?"&":"?")+"obrref="+encodeURIComponent(ref);
+function rahmen(url,el,allow){const f=document.createElement("iframe");f.src=src(url);f.allow=allow||"";el.append(f);const r=Math.random().toString(36).slice(2);F.set(r,f);f.onload=()=>f.contentWindow.postMessage({id:"OBR_READY",data:{ref:r,userId:me}},"http://localhost:8002");return f}
+const modals=new Map();
+window.liefern=(ch,data,von)=>{for(const[r,s]of subs)if(s.has(ch)&&F.get(r)&&F.get(r).isConnected)F.get(r).contentWindow.postMessage({id:"OBR_BROADCAST_MESSAGE_"+ch,data:{data,connectionId:von}},"http://localhost:8002")};
+addEventListener("message",e=>{const m=e.data;if(!m||!m.id||!F.has(m.ref))return;const ok=d=>F.get(m.ref).contentWindow&&F.get(m.ref).contentWindow.postMessage({id:m.id+"_RESPONSE"+m.nonce,data:d||{}},"http://localhost:8002"),d=m.data;
+ if(m.id==="OBR_BROADCAST_SUBSCRIBE"){if(!subs.has(m.ref))subs.set(m.ref,new Set());subs.get(m.ref).add(d.channel)}
+ else if(m.id==="OBR_BROADCAST_SEND_MESSAGE"){ok();const z=d.options&&d.options.destination;log.push([z,d.data]);if(JSON.stringify(d.data).length>16000)log.push(["ZU GROSS"]);if(z!=="REMOTE")setTimeout(()=>liefern(d.channel,d.data,me),2);if(z!=="LOCAL")raus(d.channel,JSON.stringify(d.data),me)}
+ else if(m.id==="OBR_PLAYER_GET_CONNECTION_ID")ok({connectionId:me});else if(m.id==="OBR_PLAYER_GET_ROLE")ok({role:q.get("role")});else if(m.id==="OBR_PLAYER_GET_NAME")ok({name:me});
+ else if(m.id==="OBR_MODAL_OPEN"){const el=document.createElement("div");el.className="modal";if(d.disablePointerEvents)el.style.pointerEvents="none";document.body.append(el);rahmen(d.url,el,q.get("auto")?"autoplay":"");modals.set(d.id,el);log.push(["modal auf",d]);ok()}
+ else if(m.id==="OBR_MODAL_CLOSE"){if(modals.has(d.id)){modals.get(d.id).remove();modals.delete(d.id);log.push(["modal zu"])}ok()}
+ else{log.push(["unbekannt",m.id]);ok()}});
+window.auf=()=>{const p=document.getElementById("pop");p.innerHTML="";rahmen(EXT+"index.html",p)};window.zu=()=>{document.getElementById("pop").innerHTML=""};window.esc=()=>{for(const[k,e]of modals){e.remove();modals.delete(k)}};
+const b=document.createElement("div");b.style.display="none";document.body.append(b);rahmen(EXT+"hintergrund.html",b);auf();
+</script>

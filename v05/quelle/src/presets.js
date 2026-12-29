@@ -1,0 +1,20 @@
+// Fertige Würfel-Sets
+export const PRESETS = {
+  gem_gr:  { name: "Gemini Grün-Rot",     kind: "swirl",   a: "#0e4a2b", b: "#8a1820", hex: "#17653a", pip: "#f6f2e6", mat: "gloss" },
+  gem_sb:  { name: "Gemini Schwarz-Blau", kind: "swirl",   a: "#080a18", b: "#1c4ea6", hex: "#12306a", pip: "#cda648", mat: "gloss" },
+  gem_bp:  { name: "Gemini Blau-Lila",    kind: "swirl",   a: "#2447b0", b: "#b3207f", hex: "#4a3aa0", pip: "#d6b255", mat: "gloss" },
+  gem_br:  { name: "Gemini Blau-Rot",     kind: "swirl",   a: "#14224f", b: "#b3202a", c: "#07080f", hex: "#5a2146", pip: "#cda648", mat: "gloss" },
+  purpur:  { name: "Purpur-Türkis",       kind: "swirl",   a: "#7f2aa5", b: "#3da4cc", hex: "#6a4bb5", pip: "#d6b255", mat: "pearl" },
+  regen:   { name: "Regenbogen",          kind: "rainbow", hex: "#5b3fb0", pip: "#ffffff", mat: "gloss" },
+  knochen: { name: "Alter Knochen",       kind: "bone",    hex: "#e8dcb8", pip: "#1b1510", mat: "matte" },
+  eisen:   { name: "Dunkles Eisen",       kind: "iron",    hex: "#55585b", pip: "#0f1012", mat: "iron" },
+  gold_aq: { name: "Gold-Aquamarin",      kind: "frame",   frame: "#d4a520", fill: "#17827f", hex: "#17827f", pip: "#e0b53a", mat: "metal" },
+  blau_sw: { name: "Blau-Schwarz Marmor", kind: "swirl",  a: "#4f93d6", b: "#0b0d12", bias: 0.12, hex: "#3f78b8", pip: "#d6b255", mat: "pearl" },
+  inquis:  { name: "Inquisitor",          kind: "swirl",   a: "#0b0506", b: "#a8161e", bias: 0.05, hex: "#4a0c10", pip: "#d6b255", mat: "gloss" },
+  obsidian:{ name: "Obsidian",            kind: "stone",   hex: "#101012", pip: "#d8b24a", mat: "polish" },
+  gold_nb: { name: "Gold-Nachtblau",      kind: "frame",   frame: "#d4a520", fill: "#2a3aa8", edge: 0.8, hex: "#1d2a7a", pip: "#e0b53a", mat: "metal" },
+  silb_rt: { name: "Silber-Rot",          kind: "frame",   frame: "#cfd2d8", fill: "#c1121f", hex: "#c1121f", pip: "#f4f4f4", mat: "metal" },
+  silb_bl: { name: "Silber-Blutrot",      kind: "frame",   frame: "#cfd2d8", fill: "#d01526", fill2: "#08080a", hex: "#7a0e18", pip: "#f4f4f4", mat: "metal" },
+  rosa:    { name: "Rosa Funkeln",        kind: "frame",   frame: "#0c0c0f", fill: "#eb8fb0", glitter: true, flat: true, hex: "#eb8fb0", pip: "#1c1233", mat: "gloss", noHalo: true },
+  kup_bl:  { name: "Kupfer-Blau",         kind: "frame",   frame: "#dc8d63", fill: "#2a74b8", hex: "#2a74b8", pip: "#e9a57c", mat: "metal" },
+};
