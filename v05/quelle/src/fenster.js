@@ -6,7 +6,7 @@ async function los() {
   setupSound(() => st.S, async () => (await fetch("klang.json")).json()); const warte = new Map();
   const dauer = (id) => (st.S.own !== "tisch" ? 0 : new Promise((ok) => { const t = setTimeout(() => { warte.delete(id); ok(0); }, 6000); warte.set(id, (s) => { clearTimeout(t); warte.delete(id); ok(s); }); }));
   const host = {
-    gm, save: () => St.save(st), settings: () => hier({ t: "einst" }),
+    gm, save: () => St.save(st), settings: () => hier({ t: "einst" }), vor: () => hier({ t: "vor" }), ruhe: () => hier({ t: "ruhe" }),
     roll: (r) => { const w = dauer(r.id); hier({ t: "zeig", art: "wurf", r }); if (!r.hidden) netz({ t: "wurf", r: verdeckt(r) }); return w; },
     push: (r, ch) => { const w = dauer(r.id); hier({ t: "zeig", art: "push", r, x: ch }); if (!r.hidden) netz({ t: "push", id: r.id, ch }); return w; },
     luck: (r, d) => { const w = dauer(r.id); hier({ t: "zeig", art: "glueck", r, x: d }); if (!r.hidden) netz({ t: "glueck", id: r.id, d }); return w; },

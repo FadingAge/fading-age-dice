@@ -141,6 +141,7 @@ export function mountPanel(root, st, host) {
     if (s) { const k = s.dataset.set; let v = s.dataset.v; if (v === "true" || v === "false") v = v === "true"; else if (k === "size" || k === "stay") v = +v; S()[k] = v; if (k === "role") { roll = null; wait = false; waitN++; clearTimeout(waitT); view = "wurf"; } save(); draw(); host.settings(k); if (tray) tray.restyle(); return; }
     const b = e.target.closest("[data-act]"); if (!b) { if (open) { open = false; draw(); } return; }
     const a = b.dataset.act, i = +b.dataset.i, k = b.dataset.k, d = +b.dataset.d, c = ch(); if (a !== "loesch") del = false; if (a !== "liste") open = false;
+    if (view === "wurf" && host.vor && /^(sel|um|gruppe|g[wmf]|sl[wmfv]|vis)$/.test(a)) host.vor(); if (a === "bogen" && host.ruhe) host.ruhe(); // beim Tippen soll keine Ebene offen sein
     if (a === "sel") { const an = sel[k] === i; if (sel.gr && k !== "x") sel.a = sel.f = sel.m = -1; sel[k] = an ? -1 : i; }
     else if (a === "um") sel.um = i;
     else if (a === "gruppe") { sel.gr = !sel.gr; if (sel.gr) { if (sel.a >= 0) sel.f = sel.m = -1; else if (sel.f >= 0) sel.m = -1; } }

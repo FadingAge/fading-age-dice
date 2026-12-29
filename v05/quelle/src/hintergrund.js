@@ -10,6 +10,7 @@ OBR.onReady(async () => {
   hoerHier((m) => {
     if (m.t === "da") pong && pong();
     else if (m.t === "bereit") { offen = true; oeffnet = 0; warte.splice(0).forEach((x) => hier(x)); }
+    else if (m.t === "vor") { if (!offen && St.load(null).S.own === "tisch") { letzte = Date.now(); auf(); } } // gleich wird gewürfelt: Ebene schon öffnen
     else if (m.t === "leer") { if (Date.now() - letzte > 1500 && !warte.length) { offen = false; OBR.modal.close(ID).catch(() => {}); } }
     else if (m.t === "zeig" && m.r) { if (m.art === "weg" || St.load(null).S.own === "tisch") an({ t: "tisch", art: m.art, r: m.r, x: m.x, own: true, wo: "tisch" }); }
   });

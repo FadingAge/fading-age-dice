@@ -139,6 +139,12 @@ export class Stage {
     if (!animate) { this.lay(g, idx); this.kick(); return 0; }
     return this.toss(id, idx.map((i, j) => [i, dice[j].v]), false);
   }
+  // Wie viele Bilder lang ist noch kein Würfel im Bild? Dieser Anlauf wird weggeschnitten, der Wurf ist sofort zu sehen
+  vorlauf(g, tracks) {
+    if (this.art === "brett") return 0; const v = new THREE.Vector3(); let min = 1e9;
+    tracks.forEach((t) => { const n = t.length / 7; for (let i = 0; i < Math.min(n - 1, min); i++) { v.set(g.at.x + t[i * 7] * g.scale, t[i * 7 + 1] * g.scale, g.at.z + t[i * 7 + 2] * g.scale).project(this.camera); if (Math.abs(v.x) < 1 && Math.abs(v.y) < 1) { min = i; break; } } });
+    return min === 1e9 ? 0 : min;
+  }
   lay(g, idx) { // ohne Wurf hinlegen
     const n = idx.length, cols = Math.min(n, 6), rows = Math.ceil(n / cols);
     idx.forEach((i, j) => {
@@ -152,7 +158,7 @@ export class Stage {
     const g = this.groups.get(id); if (!g) return 0; const mv = new Map(changes), c = this.cfg();
     const brett = this.art === "brett", w0 = brett ? rnd(0.5, 1.1) * (Math.random() < 0.5 ? 1 : -1) : g.seite + rnd(-0.22, 0.22), dir = brett ? { x: Math.sin(w0), z: Math.cos(w0) } : { x: Math.cos(w0), z: Math.sin(w0) };
     const res = simulate(g.meshes.map((m, i) => (mv.has(i) ? { fixed: false } : { fixed: true, p: m.userData.fp, q: m.userData.fq })), g.box, c.power, dir, brett), t0 = performance.now(); let k = 0, dur = 0;
-    const plan = res.events.flat().sort((a, b) => a.t - b.t);
+    const weg = this.vorlauf(g, res.tracks), plan = res.events.flat().map((e) => ({ ...e, t: e.t - weg * DT })).filter((e) => e.t >= 0).sort((a, b) => a.t - b.t); if (weg) res.tracks = res.tracks.map((t) => t.slice(weg * 7));
     if (!laeuft() && this.fern && c.sound) { this.fern(plan.slice(0, 160).map((e) => [+e.t.toFixed(3), +e.v.toFixed(1), e.kind[0]])); } else klangPlan(plan); // Browser erlaubt hier keinen Ton: das Würfelfenster spielt ihn
     g.meshes.forEach((m, i) => {
       if (!mv.has(i)) return; const u = m.userData, f = res.finals[k]; u.d.v = mv.get(i); if (pushed) u.d.p = true;
