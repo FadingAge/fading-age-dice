@@ -1,4 +1,5 @@
 Verwendete Bausteine:
 three.js r128 (MIT, three.js authors), cannon.js 0.6.2 (MIT, Stefan Hedman), Owlbear Rodeo SDK 3 (MIT, Owlbear Rodeo)
-Würfelklänge aus 3d-dice/dice-box-threejs (MIT)
+Würfelschläge auf Holz: Kenney, Casino Audio 1.1 (CC0, kenney.nl), einzelne Schläge herausgeschnitten
+Filz, Holz und Metall: 3d-dice/dice-box-threejs (MIT)
 Schriften Grenze Gotisch, Grenze und Vollkorn (SIL Open Font License 1.1)

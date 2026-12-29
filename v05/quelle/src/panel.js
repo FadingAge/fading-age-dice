@@ -6,7 +6,7 @@ import { Stage } from "./stage.js";
 import { audio, setSurface, setVolume } from "./sound.js";
 const esc = (s) => String(s).replace(/[&"'<>]/g, (c) => `&#${c.charCodeAt(0)};`);
 const IC = {
-  gear: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>', pen: '<path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="M13.5 6.5l4 4"/>', back: '<path d="M10 5l-7 7 7 7M3 12h18"/>', clear: '<path d="M5 5l14 14M19 5L5 19"/>', down: '<path d="M6 9l6 6 6-6"/>',
+  gear: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>', pen: '<path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="M13.5 6.5l4 4"/>', back: '<path d="M10 5l-7 7 7 7M3 12h18"/>', auge: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>', krone: '<path d="M4 18h16M4.5 15L3 7l5 3.5L12 5l4 5.5L21 7l-1.5 8z"/>', clear: '<path d="M5 5l14 14M19 5L5 19"/>', down: '<path d="M6 9l6 6 6-6"/>',
 };
 const ic = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 const head = (t, tag = "") => `<h2><i class="rau"></i><b>${t}</b><i class="ln"></i>${tag ? `<em>${tag}</em>` : ""}</h2>`;
@@ -15,7 +15,7 @@ const step = (act, val, name) => `<span class="step"><button data-act="${act}" d
 const freshSel = () => ({ a: -1, f: -1, m: -1, x: -1, um: 0, gr: false, gw: 0, gm: 0, gf: 0, sg: 3 });
 
 export function mountPanel(root, st, host) {
-  let view = "wurf", tab = "dice", sel = freshSel(), roll = null, wait = false, log = [], open = false, del = false, sl = { w: 4, m: 1, f: 1, n: "", vis: "alle" }, tray = null, waitT = 0, waitN = 0, tick = 0;
+  let view = "wurf", tab = "dice", sel = freshSel(), roll = null, wait = false, log = [], open = false, del = false, sl = { w: 4, m: 1, f: 1, n: "", vis: "alle" }, ablage = {}, tray = null, waitT = 0, waitN = 0, tick = 0;
   const alt = host.erinnern && host.erinnern(); if (alt) ({ sel, roll, log, sl } = alt); // Fenster war zu: letzten Wurf behalten
   const S = () => st.S, ch = () => st.chars[st.ci] || null, isSL = () => S().role === "sl";
   root.className = "fa panel"; root.innerHTML = '<div class="kopf"></div><div class="brett" hidden><canvas></canvas></div><div class="blatt"></div><div class="fuss"></div>';
@@ -25,9 +25,10 @@ export function mountPanel(root, st, host) {
     const c = ch();
     if (view !== "wurf") return `<button class="ico" data-act="zurueck" aria-label="Zurück">${ic("back")}</button><div class="titel"><h1>${view === "bogen" ? "Charakter" : "Einstellungen"}</h1></div><span class="ico leer"></span>`;
     const name = isSL() ? "Spielleitung" : c ? c.n || "Ohne Namen" : "Fading Age", art = isSL() ? "Freier Wurf" : c ? R.ART[c.t] : "Kein Charakter";
-    return `<button class="ico" data-act="bogen" aria-label="Charakter bearbeiten" title="Charakter bearbeiten" ${isSL() ? 'style="visibility:hidden"' : ""}>${ic("pen")}</button>
+    const tausch = host.gm ? `<button class="ico" data-act="tausch" aria-label="${isSL() ? "Zur Spieleransicht" : "Zur Spielleitung"}" title="${isSL() ? "Zur Spieleransicht" : "Zur Spielleitung"}">${ic(isSL() ? "auge" : "krone")}</button>` : "";
+    return `<span class="icos">${tausch}${isSL() ? "" : `<button class="ico" data-act="bogen" aria-label="Charakter bearbeiten" title="Charakter bearbeiten">${ic("pen")}</button>`}</span>
       <button class="titel" data-act="liste" ${isSL() || st.chars.length < 2 ? "disabled" : ""}><h1>${esc(name)}</h1><small><i class="ln"></i><i class="rau"></i>${art}<i class="rau"></i><i class="ln"></i></small></button>
-      <button class="ico" data-act="opt" aria-label="Einstellungen" title="Einstellungen">${ic("gear")}</button>${open ? `<div class="liste">${st.chars.map((e, i) => `<button data-act="wahl" data-i="${i}" class="${i === st.ci ? "on" : ""}">${esc(e.n || "Ohne Namen")}<small>${R.ART[e.t]}</small></button>`).join("")}</div>` : ""}`;
+      <span class="icos rechts"><button class="ico" data-act="opt" aria-label="Einstellungen" title="Einstellungen">${ic("gear")}</button></span>${open ? `<div class="liste">${st.chars.map((e, i) => `<button data-act="wahl" data-i="${i}" class="${i === st.ci ? "on" : ""}">${esc(e.n || "Ohne Namen")}<small>${R.ART[e.t]}</small></button>`).join("")}</div>` : ""}`;
   }
   const marks = (n, cls) => `<span class="mk ${cls}">${[1, 2, 3].map((i) => `<i class="${i <= n ? "v" : ""}"></i>`).join("")}</span>`;
   function wurf() {
@@ -76,7 +77,7 @@ export function mountPanel(root, st, host) {
       tisch: () => z("Eigene Würfe", seg("own", s.own, [["tisch", "Auf dem Tisch"], ["brett", "Brett im Fenster"]])) + z("Würfe der anderen", seg("others", s.others, [["tisch", "Auf dem Tisch"], ["fenster", "Unten rechts"], ["aus", "Aus"]])) + z("Würfel verschwinden", seg("stay", s.stay, [[6, "6 Sek."], [12, "12 Sek."], [0, "Nie"]])) + z("Würfelbrett", seg("tray", s.tray, Object.entries(TRAYS)), "Gilt für das Brett im Fenster und die kleinen Fenster unten rechts.")
         + z("Ton", seg("sound", s.sound, [["true", "An"], ["false", "Aus"]])) + z("Lautstärke", `<input type="range" data-range="vol" min="0" max="100" step="5" value="${s.vol}" aria-label="Lautstärke">`),
       stil: () => `<div class="themen">${Object.entries(THEMES).map(([k, t]) => `<button data-set="theme" data-v="${k}" class="fa thm ${s.theme === k ? "on" : ""}" data-theme="${k}"><span class="tn">${t}</span><span class="tb"><i class="tr"><b>5</b></i><i class="tr on"><b>3</b></i><i class="tl"></i></span></button>`).join("")}</div>`
-        + z("Ich bin", seg("role", s.role, [["sp", "Spieler"], ["sl", "Spielleitung"]]), "Die Spielleitung würfelt frei und braucht keinen Charakter.") + z("SG eintragen", seg("sg", s.sg, [["true", "An"], ["false", "Aus"]]), "Freiwillig. Zeigt den Erfolgsgrad und erlaubt den Push nur, wenn eine Konsequenz droht."),
+        + (host.gm ? z("Ansicht", seg("role", s.role, [["sp", "Spieler"], ["sl", "Spielleitung"]]), "Die Spielleitung würfelt frei und braucht keinen Charakter. Schneller geht es mit dem Knopf oben links.") : "") + z("SG eintragen", seg("sg", s.sg, [["true", "An"], ["false", "Aus"]]), "Freiwillig. Zeigt den Erfolgsgrad und erlaubt den Push nur, wenn eine Konsequenz droht."),
     };
     return `<div class="reiter">${[["dice", "Würfel"], ["tisch", "Tisch"], ["stil", "Oberfläche"]].map(([k, t]) => `<button data-act="tab" data-i="${k}" class="${tab === k ? "on" : ""}">${t}</button>`).join("")}</div>${pages[tab]()}`;
   }
@@ -137,7 +138,7 @@ export function mountPanel(root, st, host) {
   const cl = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
   root.addEventListener("click", (e) => {
     audio(); const s = e.target.closest("[data-set]");
-    if (s) { const k = s.dataset.set; let v = s.dataset.v; if (v === "true" || v === "false") v = v === "true"; else if (k === "size" || k === "stay") v = +v; S()[k] = v; if (k === "role") { roll = null; view = "wurf"; } save(); draw(); host.settings(k); if (tray) tray.restyle(); return; }
+    if (s) { const k = s.dataset.set; let v = s.dataset.v; if (v === "true" || v === "false") v = v === "true"; else if (k === "size" || k === "stay") v = +v; S()[k] = v; if (k === "role") { roll = null; wait = false; waitN++; clearTimeout(waitT); view = "wurf"; } save(); draw(); host.settings(k); if (tray) tray.restyle(); return; }
     const b = e.target.closest("[data-act]"); if (!b) { if (open) { open = false; draw(); } return; }
     const a = b.dataset.act, i = +b.dataset.i, k = b.dataset.k, d = +b.dataset.d, c = ch(); if (a !== "loesch") del = false; if (a !== "liste") open = false;
     if (a === "sel") { const an = sel[k] === i; if (sel.gr && k !== "x") sel.a = sel.f = sel.m = -1; sel[k] = an ? -1 : i; }
@@ -146,7 +147,7 @@ export function mountPanel(root, st, host) {
     else if (a === "gw") sel.gw = cl(sel.gw + d, 0, 24); else if (a === "gm") sel.gm = cl(sel.gm + d, 0, 6); else if (a === "gf") sel.gf = cl(sel.gf + d, 0, 6); else if (a === "sg") sel.sg = cl(sel.sg + d, 1, 9);
     else if (a === "feld") { c[k] = c[k] === i ? i - 1 : i; save(); } else if (a === "last") { c.last = !c.last; save(); }
     else if (a === "leeren") { sel = { ...freshSel(), sg: sel.sg }; } else if (a === "wurf") return werfen(); else if (a === "push") return push(); else if (a === "glueck") return glueck(); else if (a === "panik") return panik();
-    else if (a === "opt") view = "opt"; else if (a === "bogen") { if (!c) st.chars.push(newChar()); view = "bogen"; } else if (a === "zurueck") view = "wurf"; else if (a === "tab") tab = b.dataset.i;
+    else if (a === "opt") view = "opt"; else if (a === "tausch") { ablage[S().role] = { sel, roll, sl }; S().role = isSL() ? "sp" : "sl"; const z = ablage[S().role]; if (z) ({ sel, roll, sl } = z); else { sel = freshSel(); roll = null; } wait = false; waitN++; clearTimeout(waitT); save(); host.settings("role"); } else if (a === "bogen") { if (!c) st.chars.push(newChar()); view = "bogen"; } else if (a === "zurueck") view = "wurf"; else if (a === "tab") tab = b.dataset.i;
     else if (a === "liste") open = !open; else if (a === "wahl") { st.ci = i; sel = freshSel(); roll = null; save(); } else if (a === "neu") { st.chars.push(newChar()); st.ci = st.chars.length - 1; sel = freshSel(); roll = null; view = "bogen"; save(); }
     else if (a === "loesch") { if (!del) del = true; else { st.chars.splice(st.ci, 1); st.ci = 0; del = false; sel = freshSel(); roll = null; view = "wurf"; save(); } }
     else if (a === "art") { c.t = b.dataset.i; save(); } else if (a === "rang") { c[k][i].r = +b.dataset.r; save(); } else if (a === "raus") { c[k].splice(i, 1); sel = freshSel(); save(); } else if (a === "dazu") { c[k].push(k === "x" ? "" : { n: "", r: 1 }); save(); draw(); const inp = root.querySelectorAll(`[data-in="${k}"]`); inp[inp.length - 1].focus(); return; }

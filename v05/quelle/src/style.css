@@ -6,9 +6,9 @@
 .fa *{box-sizing:border-box}.fa button,.fa input,.fa select{font:inherit;color:inherit}.fa button{cursor:pointer;background:none;border:0;padding:0}.fa button:disabled{cursor:default}
 .fa :focus-visible{outline:2px solid var(--acc);outline-offset:2px}.fa [hidden]{display:none!important}.fa p{margin:0}
 .panel{display:flex;flex-direction:column;width:420px;height:100%;max-height:100%;overflow:hidden}
-.kopf{display:grid;grid-template-columns:38px 1fr 38px;align-items:center;gap:6px;padding:8px 14px 6px;position:relative;border-bottom:1.5px solid var(--ink);margin:0 0 2px}
+.kopf{display:grid;grid-template-columns:74px 1fr 74px;align-items:center;gap:6px;padding:8px 14px 6px;position:relative;border-bottom:1.5px solid var(--ink);margin:0 0 2px}
 .titel{text-align:center;min-width:0}.titel h1{margin:0;font:600 30px/1 "Grenze Gotisch",serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-bottom:3px}
-.titel small{display:flex;align-items:center;justify-content:center;gap:7px;color:var(--acc);font:600 16px/1 "Grenze Gotisch",serif}.titel small .ln{flex:0 1 74px}
+.titel small{display:flex;align-items:center;justify-content:center;gap:7px;color:var(--acc);font:600 16px/1 "Grenze Gotisch",serif}.titel small .ln{flex:0 1 56px}
 .ico{width:36px;height:36px;display:grid;place-items:center}.fa .ico:hover{background:var(--tint)}.fa .ico.leer:hover{background:none}.fa svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .rau{display:inline-block;width:7px;height:7px;background:var(--acc);transform:rotate(45deg);flex:none}
 .ln{display:block;flex:1;height:5px;min-width:10px;background:var(--acc);-webkit-mask:var(--strich) center/100% 100% no-repeat;mask:var(--strich) center/100% 100% no-repeat;
@@ -62,3 +62,4 @@
 .minis{position:absolute;right:16px;bottom:70px;display:flex;flex-direction:column-reverse;gap:8px;pointer-events:none}.mini{width:232px;border:1.5px solid var(--acc);box-shadow:0 4px 14px rgba(0,0,0,.45)}.mini .brett{height:126px}.mini p{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 9px 5px;line-height:1.15}.mini span{font-weight:700;font-size:13.5px}.mini em{display:block;font-weight:400;font-size:12.5px;color:var(--mut)}.mini p b{font:600 20px/1 "Grenze Gotisch",serif;color:var(--acc);text-align:right}
 @media (prefers-reduced-motion:reduce){.fa *{transition:none!important}}
 .schild.klein3{padding:4px 12px 6px;min-width:90px}.schild.klein3>span{font-size:13.5px}.fa.schild.klein3>b{font-size:23px}
+.icos{display:flex}.icos.rechts{justify-content:flex-end}.kopf>.ico.leer{justify-self:end}

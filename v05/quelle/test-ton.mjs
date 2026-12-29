@@ -1,0 +1,13 @@
+import { chromium } from "playwright"; const CH = "/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell.real";
+const b = await chromium.launch({ executablePath: CH, args: ["--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist", "--no-proxy-server", "--autoplay-policy=document-user-activation-required"] }); const er = [], P = {};
+for (const [id, role] of [["A", "PLAYER"], ["B", "PLAYER"], ["SL", "GM"]]) { const x = await b.newContext({ viewport: { width: 1440, height: 900 } }), p = await x.newPage(); p.on("pageerror", (e) => er.push(id + ": " + e.message)); p.on("console", (m) => m.type() === "error" && er.push(id + ": " + m.text())); await p.exposeFunction("raus", (ch, d, von) => { for (const k in P) if (k !== von) P[k].evaluate(([ch, d, von]) => liefern(ch, JSON.parse(d), von), [ch, d, von]); }); P[id] = p; await p.goto(`http://localhost:8001/owl.html?id=${id}&role=${role}`); }
+const { A, B, SL } = P, W = (p) => p.frames().find((f) => f.url().includes("index.html")), T = (p) => p.frames().find((f) => f.url().includes("tisch.html")), ok = (n, v) => console.log(v ? "ok   " : "FEHLT", n), w = (ms) => new Promise((r) => setTimeout(r, ms)); await w(1500);
+const setz = (p, S, c) => W(p).evaluate(([S, c]) => { const d = JSON.parse(localStorage.getItem("fa05") || '{"chars":[]}'); d.S = { ...(d.S || {}), ...S }; if (c) d.chars = [c]; localStorage.setItem("fa05", JSON.stringify(d)); }, [S, c]);
+const ger = (n, x = {}) => ({ n, t: "w", fac: ["Pflicht", "Zweifel"], a: [5, 3, 3, 4, 3, 4], f: [{ n: "Handwerk", r: 1 }], m: [{ n: "Starker Rücken", r: 1 }], x: [], glueck: 4, ...x });
+
+await setz(A, {}, ger("Gerlinde")); await A.evaluate(() => { zu(); auf(); }); await w(1000);
+for (const erz of [false, true]) { if (erz) await A.context().addInitScript(() => { if (location.pathname.includes("tisch")) Object.defineProperty(AudioContext.prototype, "state", { get: () => "suspended" }); });
+ await A.evaluate(() => { log.length = 0; }); if (erz) { await W(A).click("[data-act=opt]"); await W(A).click("[data-act=zurueck]"); await A.evaluate(() => esc()); } else await W(A).click('[data-act=sel][data-k=a][data-i="0"]');
+ await W(A).evaluate(() => { window.n = 0; const o = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...a) { window.n++; return o.apply(this, a); }; });
+ await W(A).click("[data-act=wurf]"); await w(5500); console.log(erz ? "gesperrt" : "normal", "Ebene:", await T(A).evaluate(() => new AudioContext().state), "| Klangliste geschickt:", await A.evaluate(() => log.filter((l) => l[1] && l[1].t === "klang").map((l) => l[1].e.length)), "| Töne im Fenster:", await W(A).evaluate(() => window.n)); }
+console.log(er); await b.close();

@@ -1,7 +1,7 @@
 // Durchsichtige Ebene über dem ganzen Tisch. Sie nimmt keine Klicks an und schließt sich, sobald keine Würfel mehr liegen
-import * as St from "./store.js"; import { Tisch, Fenster } from "./tisch.js"; import { setupSound, audio } from "./sound.js"; import { OBR, start, hier, hoerHier } from "./netz.js";
+import * as St from "./store.js"; import { Tisch, Fenster } from "./tisch.js"; import { setupSound, audio, bereit } from "./sound.js"; import { OBR, start, hier, hoerHier } from "./netz.js";
 OBR.onReady(async () => {
-  St.setKey("fa05"); let st = St.load(null); const cfg = () => st.S; setupSound(cfg, async () => (await fetch("sounds.json")).json()); audio(); await start();
+  St.setKey("fa05"); let st = St.load(null); const cfg = () => st.S; setupSound(cfg, async () => (await fetch("klang.json")).json()); audio(); await start(); await bereit();
   const tisch = new Tisch(document.getElementById("tisch"), cfg), minis = new Fenster(document.getElementById("minis"), cfg), fern = (e) => hier({ t: "klang", e }); tisch.stage.fern = fern; minis.fern = fern;
   const neuLaden = () => { st = St.load(null); tisch.stage.fit(); tisch.stage.restyle(); }; window.addEventListener("storage", (e) => { if (e.key === "fa05") neuLaden(); });
   await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 800))]);

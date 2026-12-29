@@ -13,10 +13,10 @@ export class Tisch {
     const w = this.root.clientWidth, h = this.root.clientHeight, li = Math.min(440, w * 0.36), m = (li + w) / 2; // links liegt meist das offene Fenster
     const p = own ? [[m, h * 0.46]] : [[m + (w - li) * 0.24, h * 0.2], [m - (w - li) * 0.27, h * 0.76], [m + (w - li) * 0.27, h * 0.76], [m - (w - li) * 0.24, h * 0.2]];
     const used = [...this.items.values()].filter((i) => !i.weg).map((i) => i.key); let k = 0; if (!own) { k = p.findIndex((_, i) => !used.includes(i)); if (k < 0) k = Math.floor(Math.random() * p.length); }
-    const t = this.stage.toTable(...p[k]); return { x: t.x, z: t.z, key: own ? "own" : k };
+    const t = this.stage.toTable(...p[k]); return { x: t.x, z: t.z, key: own ? "own" : k, seite: own ? Math.PI + 0.38 : [Math.PI - 0.5, -0.95, Math.PI + 0.45, 1][k] }; // Richtung, in die der Wurf rollt
   }
   show(r, own, animate = true) {
-    const at = this.spot(own), sec = this.stage.add(r.id, r.dice, { at, mask: r.mask && !own, animate, scale: own ? 1 : 0.72 }), it = { r, own, key: at.key, el: el("fa schild" + (own ? "" : " klein3")) }; it.el.dataset.theme = this.cfg().theme; this.items.set(r.id, it); this.root.append(it.el);
+    const at = this.spot(own), sec = this.stage.add(r.id, r.dice, { at, mask: r.mask && !own, animate, scale: own ? 1 : 0.72, seite: at.seite }), it = { r, own, key: at.key, el: el("fa schild" + (own ? "" : " klein3")) }; it.el.dataset.theme = this.cfg().theme; this.items.set(r.id, it); this.root.append(it.el);
     const g = this.stage.groups.get(r.id), p = this.stage.toScreen(at.x, at.z + (g.box.z1 + 0.35) * g.scale); it.el.style.left = p.x + "px"; it.el.style.top = Math.min(p.y, this.root.clientHeight - 84) + "px"; this.say(it, sec); return sec;
   }
   say(it, sec) {
