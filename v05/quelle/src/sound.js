@@ -33,7 +33,7 @@ function ton(k, t, gain, tempo, filter, pan) {
 const BRETT = { wood: { k: 1.15, c: 0.36 }, felt: { k: 0.4, c: 0.03, f: ["lowpass", 520], z: ["filz", 0.55] }, stone: { k: 0.6, c: 0.5, f: ["highpass", 240], r: 1.25 }, leather: { k: 0.65, c: 0.06, f: ["lowpass", 900], z: ["filz", 0.3], r: 0.9 }, paper: { k: 0.8, c: 0.14, f: ["lowpass", 2600] } };
 const WUERFEL = { acryl: ["klick", 1, 1], holz: ["holzklick", 1.6, 0.9], metall: ["metall", 1.3, 1] };
 // Nicht jeder Aufschlag soll klingen: die kräftigsten bleiben, leise und dicht gedrängte fallen weg
-const DICHTE = 0.62;
+const DICHTE = 0.52;
 function ausduennen(liste, anteil) {
   const ziel = Math.max(3, Math.round(Math.min(liste.length, 17 + liste.length * 0.36) * anteil)), // viele Würfel: nur wenig mehr Schläge
     rest = [...liste].sort((a, b) => b.v - a.v); if (rest.length <= ziel) return liste;
