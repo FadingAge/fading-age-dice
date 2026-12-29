@@ -32,11 +32,19 @@ function ton(k, t, gain, tempo, filter, pan) {
 // Unterlage: Körper (Holzschlag), Klick (Würfelkante), Filter des Körpers, zusätzliche Aufnahme
 const BRETT = { wood: { k: 1.15, c: 0.36 }, felt: { k: 0.4, c: 0.03, f: ["lowpass", 520], z: ["filz", 0.55] }, stone: { k: 0.6, c: 0.5, f: ["highpass", 240], r: 1.25 }, leather: { k: 0.65, c: 0.06, f: ["lowpass", 900], z: ["filz", 0.3], r: 0.9 }, paper: { k: 0.8, c: 0.14, f: ["lowpass", 2600] } };
 const WUERFEL = { acryl: ["klick", 1, 1], holz: ["holzklick", 1.6, 0.9], metall: ["metall", 1.3, 1] };
+// Nicht jeder Aufschlag soll klingen: die kräftigsten bleiben, leise und dicht gedrängte fallen weg
+const DICHTE = 0.62;
+function ausduennen(liste, anteil) {
+  const ziel = Math.max(3, Math.round(Math.min(liste.length, 17 + liste.length * 0.36) * anteil)), // viele Würfel: nur wenig mehr Schläge
+    rest = [...liste].sort((a, b) => b.v - a.v); if (rest.length <= ziel) return liste;
+  let gut = []; for (let luecke = 0.09; gut.length < ziel && luecke > 0.004; luecke *= 0.8) { gut = []; for (const e of rest) { if (gut.length >= ziel) break; if (gut.every((g) => Math.abs(g.t - e.t) >= luecke)) gut.push(e); } }
+  return gut;
+}
 // Alle Schläge eines Wurfs auf einmal einplanen, damit sie auf die Millisekunde sitzen
 export function klangPlan(liste) {
   if (!cfg().sound || !audio() || ac.state !== "running" || !liste.length) return; const start = ac.currentTime;
   const los = () => {
-    if (!bank) return; const B = BRETT[brett] || BRETT.wood, [wk, wg, wr] = WUERFEL[cfg().surf] || WUERFEL.acryl, vor = ac.currentTime - start; let l = liste; if (l.length > 150) l = [...l].sort((a, b) => b.v - a.v).slice(0, 150);
+    if (!bank) return; const B = BRETT[brett] || BRETT.wood, [wk, wg, wr] = WUERFEL[cfg().surf] || WUERFEL.acryl, vor = ac.currentTime - start; let l = ausduennen(liste, DICHTE);
     for (const { t, v, kind } of l) {
       if (t < vor - 0.01 || stimmen > 260) continue; const k = Math.min(1, v / 26), g = 0.03 + 0.97 * Math.pow(k, 1.15), zeit = start + Math.max(t, vor) + 0.012, pan = rnd(-0.3, 0.3), art = kind[0];
       if (art === "d") { ton(wk, zeit, g * 0.75 * wg, wr * rnd(0.88, 1.08), null, pan); ton("leicht", zeit, g * 0.2, rnd(1.1, 1.4), null, pan); continue; }
